@@ -42,19 +42,20 @@
 14. [Webhooks](02-write-clean/010-webhooks.md)
 15. [Rate Limiting](02-write-clean/011-rate-limiting.md)
 16. [Authorization](02-write-clean/012-authorization.md)
+17. [Events and Listeners](02-write-clean/013-events-and-listeners.md)
 
 ### Part 3 — Model Clean
-17. [Eloquent Models Done Right](03-model-clean/001-eloquent-models-done-right.md)
-18. [Custom Query Builders and Collections](03-model-clean/002-custom-query-builders-and-collections.md)
-19. [Enums, Value Objects, and Type Safety](03-model-clean/003-enums-value-objects-and-type-safety.md)
-20. [The State Pattern](03-model-clean/004-the-state-pattern.md)
-21. [Database Best Practices](03-model-clean/005-database-best-practices.md)
+18. [Eloquent Models Done Right](03-model-clean/001-eloquent-models-done-right.md)
+19. [Custom Query Builders and Collections](03-model-clean/002-custom-query-builders-and-collections.md)
+20. [Enums, Value Objects, and Type Safety](03-model-clean/003-enums-value-objects-and-type-safety.md)
+21. [The State Pattern](03-model-clean/004-the-state-pattern.md)
+22. [Database Best Practices](03-model-clean/005-database-best-practices.md)
 
 ### Part 4 — Ship Clean
-22. [The Art of Testing](04-ship-clean/001-the-art-of-testing.md)
-23. [Queue Workers](04-ship-clean/002-queue-workers.md)
-24. [Packages](04-ship-clean/003-packages.md)
-25. [Deployments](04-ship-clean/004-deployments.md)
+23. [The Art of Testing](04-ship-clean/001-the-art-of-testing.md)
+24. [Queue Workers](04-ship-clean/002-queue-workers.md)
+25. [Packages](04-ship-clean/003-packages.md)
+26. [Deployments](04-ship-clean/004-deployments.md)
 
 ## About
 
