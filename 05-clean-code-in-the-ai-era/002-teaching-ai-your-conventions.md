@@ -56,7 +56,7 @@ To skip the questions, for example in a script, say what you want up front:
 curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash -s -- --agent claude,cursor,copilot --skills all
 ```
 
-The supported targets are `claude`, `cursor`, `copilot`, `windsurf`, `devin`, `junie`, `agents`, `gemini`, `boost`, `raw`, and `all`. For `AGENTS.md` and `GEMINI.md`, the installer writes into a clearly marked block and leaves the rest of your file alone, so running it again updates the rules without touching your own notes. Use `--dry-run` to see what would change and `--uninstall` to remove everything it added.
+The supported integrations are `claude`, `cursor`, `copilot`, `windsurf`, `devin`, `junie`, `agents`, `gemini`, `boost`, and `all`. For `AGENTS.md` and `GEMINI.md`, the installer writes into a clearly marked block and leaves the rest of your file alone, so running it again updates the rules without touching your own notes. Use `--dry-run` to see what would change and `--uninstall` to remove everything it added.
 
 The installer follows the advice at the start of this chapter. Tools with path-scoped rules — Claude Code, Cursor, Copilot, Windsurf, Devin — get every topic file, because they load each one only when it applies. Files that are read on every request — `AGENTS.md`, `GEMINI.md`, Junie's `.junie/AGENTS.md` — get only the core principles and the modern Laravel rules, about 150 lines, plus a short table telling the agent which file in `ai-rules/` to read before it works on controllers, jobs, models, or tests. The agent pays for the details only when it needs them.
 

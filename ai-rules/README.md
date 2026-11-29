@@ -14,7 +14,7 @@ curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash
 
 The installer asks two questions:
 
-1. **Which integrations do you want to install?** Claude Code and Cursor are selected by default, plus any tool it finds in the project (a `.junie` folder, an `AGENTS.md`, Laravel Boost's `.ai/guidelines`, ...). Press Enter to accept, or type numbers or names such as `1,3,boost`.
+1. **Which integrations do you want to install?** Claude Code and Cursor are selected by default, plus any tool it finds in the project (a `.junie` folder, an `AGENTS.md`, Laravel Boost's `.ai/guidelines`, ...). Move with the arrow keys, toggle with Space, press `a` to toggle all, and Enter to confirm.
 2. **Which skills do you want to add?** Every skill in [`skills/`](../skills) is listed and selected by default. Skills are copied into each selected integration that supports them: `.claude/skills`, `.cursor/skills`, `.github/skills`, `.junie/skills`, `.agents/skills` (Codex), and `.ai/skills` (Boost).
 
 To skip the questions, say what you want on the command line:
@@ -50,7 +50,6 @@ bash ai-rules/install.sh --agent all --uninstall
 | `agents` | Managed block in `AGENTS.md`, plus `ai-rules/*.md` | Read by Codex, Cursor, Copilot, Junie, Zed, Amp, and others. Your own content outside the block is preserved. |
 | `gemini` | Managed block in `GEMINI.md`, plus `ai-rules/*.md` | Same slim block as `agents`. |
 | `boost` | `.ai/guidelines/clean-code-laravel.md` and `.ai/skills/clean-code-in-laravel/` | Run `php artisan boost:update` afterwards so Boost distributes them to every agent. |
-| `raw` | `ai-rules/*.md` | Plain copies with front matter. |
 | `all` | Everything above | |
 
 ### Keeping always-loaded files small
