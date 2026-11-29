@@ -12,10 +12,11 @@ Run this from the root of your Laravel project:
 curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash
 ```
 
-The installer asks two questions:
+The installer asks three questions:
 
-1. **Which integrations do you want to install?** Claude Code and Cursor are selected by default, plus any tool it finds in the project (a `.junie` folder, an `AGENTS.md`, Laravel Boost's `.ai/guidelines`, ...). Move with the arrow keys, toggle with Space, press `a` to toggle all, and Enter to confirm.
-2. **Would you like to install the Clean Code in Laravel skill?** Yes is the default. The skill is copied into each selected integration that supports skills: `.claude/skills`, `.cursor/skills`, `.github/skills`, `.junie/skills`, `.agents/skills` (Codex), and `.ai/skills` (Boost).
+1. **Which integrations do you want to install?** Claude Code and Cursor are selected. Tools it finds in the project are labelled "found in this project" but not selected, because tools like Laravel Boost create files such as `AGENTS.md` and `.junie` for you. Move with the arrow keys, toggle with Space, press `a` to toggle all, and Enter to confirm.
+2. **Also add the rules to AGENTS.md?** No is the default. Say yes if you use Codex, Zed, Amp, or another agent that reads `AGENTS.md`. Your own content in the file is kept; the rules go in a marked block.
+3. **Would you like to install the Clean Code in Laravel skill?** Yes is the default. The skill is copied into each selected integration that supports skills: `.claude/skills`, `.cursor/skills`, `.github/skills`, `.junie/skills`, `.agents/skills` (Codex), and `.ai/skills` (Boost).
 
 To skip the questions, say what you want on the command line:
 

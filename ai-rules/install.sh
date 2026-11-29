@@ -20,6 +20,8 @@ PREFIX="clean-code-laravel"
 MARK_START="<!-- clean-code-in-laravel:start -->"
 MARK_END="<!-- clean-code-in-laravel:end -->"
 ALL_AGENTS="claude cursor copilot windsurf devin junie agents gemini boost"
+# AGENTS.md is asked separately, as a Yes/No question that defaults to No.
+MENU_AGENTS="claude cursor copilot windsurf devin junie gemini boost"
 DEFAULT_AGENTS="claude cursor"
 
 TARGET_DIR="."
@@ -37,8 +39,9 @@ usage() {
     cat <<'USAGE'
 Clean Code in Laravel — AI rules installer
 
-Run it without options in a terminal and it asks which integrations and skills
-you want. Claude Code and Cursor are selected by default.
+Run it without options in a terminal and it asks which integrations you want
+(Claude Code and Cursor are selected), whether to add the rules to AGENTS.md
+(No by default), and whether to install the skill (Yes by default).
 
 Usage:
   install.sh [options]
@@ -487,20 +490,24 @@ multiselect_plain() {
     LAST_BLOCK=answer
 }
 
-# confirm "Question" "Note" — Yes/No with arrow keys or y/n, Yes by default.
-# Returns 0 for yes.
+# confirm "Question" "Note" [yes|no] — Yes/No with arrow keys or y/n.
+# The third argument is the default (yes). Returns 0 for yes.
 confirm() {
     local title=$1 note=$2 yes=1 choice answer
+    if [ "${3:-yes}" = no ]; then yes=0; fi
     block question
 
     if [ "$FANCY" = 0 ]; then
-        printf '  %s  %s %s ' "$ACTIVE" "$title" '(Y/n)'
+        if [ "$yes" = 1 ]; then choice='(Y/n)'; else choice='(y/N)'; fi
+        printf '  %s  %s %s ' "$ACTIVE" "$title" "$choice"
         IFS= read -r answer </dev/tty || no_input
         LAST_BLOCK=answer
         case $answer in
+            y | Y | yes | YES | Yes) return 0 ;;
             n | N | no | NO | No) return 1 ;;
-            *) return 0 ;;
+            *) [ "$yes" = 1 ] ;;
         esac
+        return
     fi
 
     terminal_width
@@ -1074,11 +1081,11 @@ if [ "$LIST_ONLY" -eq 1 ]; then
     exit 0
 fi
 
+# Tools found in the project are labelled in the list, not ticked: Laravel Boost
+# and other tools create AGENTS.md or .junie for you, which says nothing about
+# what you use.
 DETECTED_AGENTS="$(detect_agents)"
 DEFAULT_SELECTION="$DEFAULT_AGENTS"
-for agent in $DETECTED_AGENTS; do
-    in_list "$agent" "$DEFAULT_SELECTION" || DEFAULT_SELECTION="$DEFAULT_SELECTION $agent"
-done
 NEEDS_BOOST_UPDATE=0
 
 banner
@@ -1102,8 +1109,15 @@ fi
 # Integrations
 if [ -z "$AGENTS" ]; then
     if can_prompt; then
-        multiselect 'Which integrations do you want to install?' "$ALL_AGENTS" "$DEFAULT_SELECTION" agent_label agent_note 1
+        multiselect 'Which integrations do you want to install?' "$MENU_AGENTS" "$DEFAULT_SELECTION" agent_label agent_note 1
         AGENTS="$PICKED"
+        agents_note='For Codex, Zed, Amp and other agents'
+        if in_list agents "$DETECTED_AGENTS"; then
+            agents_note="$agents_note · keeps what is already in it"
+        fi
+        if confirm 'Also add the rules to AGENTS.md?' "$agents_note" no; then
+            AGENTS="$AGENTS agents"
+        fi
     elif [ "$UNINSTALL" -eq 1 ]; then
         AGENTS="${DETECTED_AGENTS:-$DEFAULT_AGENTS}"
     else

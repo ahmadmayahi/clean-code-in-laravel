@@ -48,7 +48,7 @@ Run this from the root of your Laravel project:
 curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash
 ```
 
-The installer asks which integrations you want, with Claude Code and Cursor selected by default along with any tool it finds in your project, and whether to install the Clean Code in Laravel skill. It then writes the rules in the format each tool expects and copies the skill into every selected tool that supports skills.
+The installer asks which integrations you want, with Claude Code and Cursor selected by default, whether to also add the rules to `AGENTS.md` for agents like Codex (No by default), and whether to install the Clean Code in Laravel skill. It then writes the rules in the format each tool expects and copies the skill into every selected tool that supports skills.
 
 To skip the questions, for example in a script, say what you want up front:
 
