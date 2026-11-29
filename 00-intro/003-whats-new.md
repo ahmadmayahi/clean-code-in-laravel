@@ -16,7 +16,7 @@ Two bonus chapters close the book. They are not a part of their own; they comple
 
 Every convention in this book is now available as instructions for AI coding agents:
 
-- **AI rules** — seventeen topic files in the [`ai-rules`](https://github.com/ahmadmayahi/clean-code-in-laravel/tree/main/ai-rules) folder of the repository. Install them into any Laravel project with one command. The installer detects your tools and writes the rules in the format each one expects: Claude Code, Cursor, GitHub Copilot, Windsurf/Devin, Junie, Codex and other `AGENTS.md` agents, Gemini, and Laravel Boost.
+- **AI rules** — seventeen topic files in the [`ai-rules`](https://github.com/ahmadmayahi/clean-code-in-laravel/tree/main/ai-rules) folder of the repository. Install them into any Laravel project with one command. The installer asks which tools and skills you want, with Claude Code and Cursor as the defaults, and writes the rules in the format each one expects: Claude Code, Cursor, GitHub Copilot, Windsurf/Devin, Junie, Codex and other `AGENTS.md` agents, Gemini, and Laravel Boost.
 
 ```bash
 curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash

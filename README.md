@@ -71,13 +71,13 @@
 
 Every convention in this book is available as instructions for AI coding agents.
 
-**AI rules** — install them into any Laravel project. The installer detects your tools (Claude Code, Cursor, GitHub Copilot, Windsurf/Devin, Junie, Codex and other `AGENTS.md` agents, Gemini, Laravel Boost) and writes the rules in each tool's format:
+**AI rules** — install them into any Laravel project. The installer asks which tools you use (Claude Code and Cursor by default; also GitHub Copilot, Windsurf/Devin, Junie, Codex and other `AGENTS.md` agents, Gemini, and Laravel Boost) and which skills to add, then writes everything in each tool's format:
 
 ```bash
 curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash
 ```
 
-Pick the tools yourself with `--agent`, for example `bash -s -- --agent claude,cursor`. See [`ai-rules/`](ai-rules/README.md) for every option.
+Skip the questions with flags, for example `bash -s -- --agent claude,cursor --skills all`. See [`ai-rules/`](ai-rules/README.md) for every option.
 
 **Claude Code skill** — build features, refactor safely, and review code against the book:
 

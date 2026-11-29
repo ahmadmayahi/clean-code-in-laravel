@@ -5,9 +5,9 @@
 # Copies the book's AI rules (and the Claude Code skill) into a Laravel project,
 # in the format each AI coding tool expects.
 #
-#   curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash
-#   curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash -s -- --agent claude,cursor
-#   bash ai-rules/install.sh --agent all --dir ../my-laravel-app
+#   curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash                      # asks what to install
+#   curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash -s -- --agent claude,cursor --yes
+#   bash ai-rules/install.sh --agent all --skills all --dir ../my-laravel-app
 #
 # Run with --help for every option.
 
@@ -19,12 +19,14 @@ PREFIX="clean-code-laravel"
 MARK_START="<!-- clean-code-in-laravel:start -->"
 MARK_END="<!-- clean-code-in-laravel:end -->"
 ALL_AGENTS="claude cursor copilot windsurf devin junie agents gemini boost raw"
+DEFAULT_AGENTS="claude cursor"
 
 TARGET_DIR="."
 AGENTS=""
 DRY_RUN=0
 UNINSTALL=0
-WITH_SKILL=1
+SKILLS=""
+ASSUME_YES=0
 SOURCE_DIR=""
 TMP_DIR=""
 
@@ -35,23 +37,28 @@ Clean Code in Laravel — AI rules installer
 Usage:
   install.sh [options]
 
+Run without options in a terminal and the installer asks which integrations and
+skills you want. Claude Code and Cursor are selected by default.
+
 Options:
-  -a, --agent LIST   Comma-separated tools to install for (default: auto-detect,
-                     falling back to "claude,agents"):
-                       claude    .claude/rules/clean-code-laravel/*.md  + .claude/skills/clean-code-in-laravel
-                       cursor    .cursor/rules/clean-code-laravel-*.mdc
-                       copilot   .github/instructions/clean-code-laravel-*.instructions.md
+  -a, --agent LIST   Comma-separated integrations to install (skips the question):
+                       claude    .claude/rules/clean-code-laravel/*.md          skills: .claude/skills/
+                       cursor    .cursor/rules/clean-code-laravel-*.mdc         skills: .cursor/skills/
+                       copilot   .github/instructions/*.instructions.md         skills: .github/skills/
                        windsurf  .windsurf/rules/clean-code-laravel-*.md
                        devin     .devin/rules/clean-code-laravel-*.md   (Devin Desktop, formerly Windsurf)
-                       junie     .junie/AGENTS.md — managed block + ai-rules/*.md
-                       agents    AGENTS.md (Codex, Cursor, Copilot, Junie, Zed, Amp, ... ) — managed block + ai-rules/*.md
-                       gemini    GEMINI.md — managed block + ai-rules/*.md
-                       boost     .ai/guidelines/clean-code-laravel.md  + .ai/skills/clean-code-in-laravel
+                       junie     .junie/AGENTS.md managed block + ai-rules/*.md skills: .junie/skills/
+                       agents    AGENTS.md managed block + ai-rules/*.md        skills: .agents/skills/ (Codex)
+                       gemini    GEMINI.md managed block + ai-rules/*.md
+                       boost     .ai/guidelines/clean-code-laravel.md           skills: .ai/skills/
                                  (Laravel Boost; run `php artisan boost:update` afterwards)
                        raw       ai-rules/*.md (plain copies, tool-agnostic)
-                       all       every target above
+                       all       every integration above
+  -s, --skills LIST  Comma-separated skills to add, "all", or "none" (skips the question;
+                     default: all). Skills go to every selected integration that supports them.
+      --no-skill     Same as --skills none
+  -y, --yes          Do not ask; use the defaults for anything not given on the command line
   -d, --dir PATH     Project directory to install into (default: current directory)
-      --no-skill     Do not install the Claude Code / Boost skill
       --uninstall    Remove everything this installer added for the selected tools
       --dry-run      Print what would change without writing anything
       --list         List the available rule files and exit
@@ -81,7 +88,10 @@ while [ $# -gt 0 ]; do
         --agent=*|--agents=*) AGENTS="${1#*=}"; shift ;;
         -d|--dir) TARGET_DIR="${2:-}"; shift 2 ;;
         --dir=*) TARGET_DIR="${1#*=}"; shift ;;
-        --no-skill) WITH_SKILL=0; shift ;;
+        -s|--skills|--skill) SKILLS="${2:-}"; shift 2 ;;
+        --skills=*|--skill=*) SKILLS="${1#*=}"; shift ;;
+        --no-skill|--no-skills) SKILLS="none"; shift ;;
+        -y|--yes) ASSUME_YES=1; shift ;;
         --uninstall) UNINSTALL=1; shift ;;
         --dry-run) DRY_RUN=1; shift ;;
         --list) LIST_ONLY=1; shift ;;
@@ -122,8 +132,15 @@ else
 fi
 
 RULES_DIR="$SOURCE_DIR/ai-rules/rules"
-SKILL_DIR="$SOURCE_DIR/skills/clean-code-in-laravel"
+SKILLS_SOURCE="$SOURCE_DIR/skills"
 [ -d "$RULES_DIR" ] || fail "rules not found in $RULES_DIR"
+
+AVAILABLE_SKILLS=""
+for skill_file in "$SKILLS_SOURCE"/*/SKILL.md; do
+    [ -f "$skill_file" ] || continue
+    AVAILABLE_SKILLS="$AVAILABLE_SKILLS $(basename "$(dirname "$skill_file")")"
+done
+AVAILABLE_SKILLS="${AVAILABLE_SKILLS# }"
 
 RULE_FILES=()
 for file in "$RULES_DIR"/*.md; do
@@ -281,21 +298,47 @@ slim_rules() {
     done
 }
 
-install_skill() { # destination directory
-    [ "$WITH_SKILL" -eq 1 ] || return 0
-    if [ ! -d "$SKILL_DIR" ]; then
-        note "skill not found in source, skipping"
-        return 0
-    fi
-    local destination="$1"
-    if [ "$DRY_RUN" -eq 1 ]; then
-        note "would copy skill to ${destination#"$TARGET_DIR"/}"
-        return
-    fi
-    rm -rf "$destination"
-    mkdir -p "$(dirname "$destination")"
-    cp -R "$SKILL_DIR" "$destination"
-    info "skill → ${destination#"$TARGET_DIR"/}"
+# skills_dir_for AGENT — where an integration looks for skills (empty when it has none)
+skills_dir_for() {
+    case "$1" in
+        claude) printf '%s' "$TARGET_DIR/.claude/skills" ;;
+        cursor) printf '%s' "$TARGET_DIR/.cursor/skills" ;;
+        copilot) printf '%s' "$TARGET_DIR/.github/skills" ;;
+        junie) printf '%s' "$TARGET_DIR/.junie/skills" ;;
+        agents) printf '%s' "$TARGET_DIR/.agents/skills" ;;
+        boost) printf '%s' "$TARGET_DIR/.ai/skills" ;;
+        *) printf '' ;;
+    esac
+}
+
+skill_selected() {
+    case " $SKILLS " in *" $1 "*) return 0 ;; esac
+    return 1
+}
+
+install_skills() { # agent
+    local dir skill
+    dir="$(skills_dir_for "$1")"
+    [ -n "$dir" ] && [ -n "$SKILLS" ] || return 0
+    for skill in $SKILLS; do
+        if [ "$DRY_RUN" -eq 1 ]; then
+            note "would copy skill $skill to ${dir#"$TARGET_DIR"/}/$skill"
+            continue
+        fi
+        rm -rf "${dir:?}/$skill"
+        mkdir -p "$dir"
+        cp -R "$SKILLS_SOURCE/$skill" "$dir/$skill"
+        info "skill $skill → ${dir#"$TARGET_DIR"/}/$skill"
+    done
+}
+
+uninstall_skills() { # agent
+    local dir skill
+    dir="$(skills_dir_for "$1")"
+    [ -n "$dir" ] || return 0
+    for skill in $AVAILABLE_SKILLS; do
+        remove_path "$dir/$skill"
+    done
 }
 
 # ----------------------------------------------------------------------------
@@ -315,7 +358,6 @@ install_claude() {
         } | write_file "$dir/$(rule_name "$file").md"
     done
     info "claude → .claude/rules/$PREFIX/ (${#RULE_FILES[@]} files)"
-    install_skill "$TARGET_DIR/.claude/skills/clean-code-in-laravel"
 }
 
 install_cursor() {
@@ -389,13 +431,12 @@ install_gemini() {
 # short always-on rules go there. The skill carries the full rule set on demand.
 install_boost() {
     local mode="skill"
-    if [ "$WITH_SKILL" -eq 0 ] || [ ! -d "$SKILL_DIR" ]; then
+    if ! skill_selected clean-code-in-laravel; then
         mode="files"
         install_topic_files
     fi
     slim_rules "$mode" | write_file "$TARGET_DIR/.ai/guidelines/$PREFIX.md"
     info "boost → .ai/guidelines/$PREFIX.md — run: php artisan boost:update"
-    install_skill "$TARGET_DIR/.ai/skills/clean-code-in-laravel"
 }
 
 # Topic files referenced from the slim AGENTS.md / GEMINI.md / Junie blocks.
@@ -436,9 +477,7 @@ remove_topic_files() {
 
 uninstall_target() {
     case "$1" in
-        claude)
-            remove_path "$TARGET_DIR/.claude/rules/$PREFIX"
-            remove_path "$TARGET_DIR/.claude/skills/clean-code-in-laravel" ;;
+        claude) remove_path "$TARGET_DIR/.claude/rules/$PREFIX" ;;
         cursor) for f in "$TARGET_DIR"/.cursor/rules/"$PREFIX"-*.mdc; do remove_path "$f"; done ;;
         copilot) for f in "$TARGET_DIR"/.github/instructions/"$PREFIX"-*.instructions.md; do remove_path "$f"; done ;;
         windsurf) for f in "$TARGET_DIR"/.windsurf/rules/"$PREFIX"-*.md; do remove_path "$f"; done ;;
@@ -450,10 +489,10 @@ uninstall_target() {
         gemini) remove_block "$TARGET_DIR/GEMINI.md" ;;
         boost)
             remove_path "$TARGET_DIR/.ai/guidelines/$PREFIX.md"
-            remove_path "$TARGET_DIR/.ai/guidelines/$PREFIX"
-            remove_path "$TARGET_DIR/.ai/skills/clean-code-in-laravel" ;;
+            remove_path "$TARGET_DIR/.ai/guidelines/$PREFIX" ;;
         raw) remove_topic_files ;;
     esac
+    uninstall_skills "$1"
     info "removed $1"
 }
 
@@ -470,28 +509,146 @@ fi
 
 detect_agents() {
     local found=""
-    [ -d "$TARGET_DIR/.claude" ] || [ -f "$TARGET_DIR/CLAUDE.md" ] && found="$found claude"
+    { [ -d "$TARGET_DIR/.claude" ] || [ -f "$TARGET_DIR/CLAUDE.md" ]; } && found="$found claude"
     [ -d "$TARGET_DIR/.cursor" ] && found="$found cursor"
-    [ -f "$TARGET_DIR/.github/copilot-instructions.md" ] || [ -d "$TARGET_DIR/.github/instructions" ] && found="$found copilot"
+    { [ -f "$TARGET_DIR/.github/copilot-instructions.md" ] || [ -d "$TARGET_DIR/.github/instructions" ]; } && found="$found copilot"
     [ -d "$TARGET_DIR/.windsurf" ] && found="$found windsurf"
     [ -d "$TARGET_DIR/.devin" ] && found="$found devin"
     [ -d "$TARGET_DIR/.junie" ] && found="$found junie"
     [ -f "$TARGET_DIR/AGENTS.md" ] && found="$found agents"
     [ -f "$TARGET_DIR/GEMINI.md" ] && found="$found gemini"
     [ -d "$TARGET_DIR/.ai/guidelines" ] && found="$found boost"
-    if [ -z "$found" ]; then
-        found="claude agents"
-    fi
-    printf '%s' "$found"
+    printf '%s' "${found# }"
 }
 
+agent_label() {
+    case "$1" in
+        claude) echo "Claude Code" ;;
+        cursor) echo "Cursor" ;;
+        copilot) echo "GitHub Copilot" ;;
+        windsurf) echo "Windsurf" ;;
+        devin) echo "Devin Desktop" ;;
+        junie) echo "JetBrains Junie" ;;
+        agents) echo "AGENTS.md (Codex, Zed, Amp, ...)" ;;
+        gemini) echo "Gemini CLI" ;;
+        boost) echo "Laravel Boost" ;;
+        raw) echo "Plain copies in ai-rules/" ;;
+    esac
+}
+
+skill_summary() { # skill — first sentence of its description, shortened
+    fm_value "$SKILLS_SOURCE/$1/SKILL.md" description | sed -E 's/^"//; s/"$//; s/ —.*//; s/\. .*//' \
+        | awk '{ if (length($0) <= 60) { print; exit } line = substr($0, 1, 60); sub(/ [^ ]*$/, "", line); print line "..." }'
+}
+
+in_list() { # word list
+    case " $2 " in *" $1 "*) return 0 ;; esac
+    return 1
+}
+
+# normalize_choice ANSWER OPTIONS DEFAULT — turns "1,3" / "claude cursor" / "all" / "none" / "" into names
+normalize_choice() {
+    local answer options default token index option result=""
+    answer="$(printf '%s' "$1" | tr ',' ' ' | tr '[:upper:]' '[:lower:]')"
+    options="$2"
+    default="$3"
+    if [ -z "$(printf '%s' "$answer" | tr -d '[:space:]')" ]; then
+        printf '%s' "$default"
+        return 0
+    fi
+    for token in $answer; do
+        case "$token" in
+            all) printf '%s' "$options"; return 0 ;;
+            none) printf ''; return 0 ;;
+        esac
+        index=0
+        for option in $options; do
+            index=$((index + 1))
+            if [ "$token" = "$option" ] || [ "$token" = "$index" ]; then
+                in_list "$option" "$result" || result="$result $option"
+                continue 2
+            fi
+        done
+        return 1
+    done
+    printf '%s' "${result# }"
+}
+
+# ask TITLE OPTIONS DEFAULT LABEL_FUNCTION — prints a checklist on the terminal and reads the answer
+ask() {
+    local title="$1" options="$2" default="$3" label="$4" option index answer choice
+    while true; do
+        {
+            printf '\n%s\n' "$title"
+            index=0
+            for option in $options; do
+                index=$((index + 1))
+                if in_list "$option" "$default"; then
+                    printf '  [x] %2d) %-22s %s\n' "$index" "$option" "$("$label" "$option")"
+                else
+                    printf '  [ ] %2d) %-22s %s\n' "$index" "$option" "$("$label" "$option")"
+                fi
+            done
+            printf 'Numbers or names separated by commas, "all", "none", or Enter for the checked ones: '
+        } >/dev/tty
+        IFS= read -r answer </dev/tty || answer=""
+        if choice="$(normalize_choice "$answer" "$options" "$default")"; then
+            printf '%s' "$choice"
+            return 0
+        fi
+        printf '  Not recognized: %s\n' "$answer" >/dev/tty
+    done
+}
+
+can_prompt() {
+    [ "$ASSUME_YES" -eq 0 ] && [ "$UNINSTALL" -eq 0 ] && (exec </dev/tty) 2>/dev/null
+}
+
+DETECTED_AGENTS="$(detect_agents)"
+DEFAULT_SELECTION="$DEFAULT_AGENTS"
+for agent in $DETECTED_AGENTS; do
+    in_list "$agent" "$DEFAULT_SELECTION" || DEFAULT_SELECTION="$DEFAULT_SELECTION $agent"
+done
+
 if [ -z "$AGENTS" ]; then
-    AGENTS="$(detect_agents)"
-    note "no --agent given; using:$AGENTS"
+    if can_prompt; then
+        printf '\nClean Code in Laravel: AI rules and skills\n' >/dev/tty
+        [ -n "$DETECTED_AGENTS" ] && printf 'Detected in this project: %s\n' "$DETECTED_AGENTS" >/dev/tty
+        AGENTS="$(ask "Which integrations do you want to install?" "$ALL_AGENTS" "$DEFAULT_SELECTION" agent_label)"
+    elif [ "$UNINSTALL" -eq 1 ]; then
+        AGENTS="${DETECTED_AGENTS:-$DEFAULT_AGENTS}"
+        note "no --agent given; removing for: $AGENTS"
+    else
+        AGENTS="$DEFAULT_SELECTION"
+        note "no --agent given; installing for: $AGENTS"
+    fi
 elif [ "$AGENTS" = "all" ]; then
     AGENTS="$ALL_AGENTS"
 fi
 AGENTS="$(printf '%s' "$AGENTS" | tr ',' ' ')"
+[ -n "$(printf '%s' "$AGENTS" | tr -d '[:space:]')" ] || fail "no integrations selected"
+
+for agent in $AGENTS; do
+    in_list "$agent" "$ALL_AGENTS" || fail "unknown integration: $agent (expected one of: $ALL_AGENTS, all)"
+done
+
+SKILL_AGENTS=""
+for agent in $AGENTS; do
+    [ -n "$(skills_dir_for "$agent")" ] && SKILL_AGENTS="$SKILL_AGENTS $agent"
+done
+SKILL_AGENTS="${SKILL_AGENTS# }"
+
+if [ "$UNINSTALL" -eq 0 ]; then
+    if [ -z "$SKILLS" ] && [ -n "$SKILL_AGENTS" ] && [ -n "$AVAILABLE_SKILLS" ] && can_prompt; then
+        SKILLS="$(ask "Which skills do you want to add? (installed for: $SKILL_AGENTS)" "$AVAILABLE_SKILLS" "$AVAILABLE_SKILLS" skill_summary)"
+    elif [ -z "$SKILLS" ] || [ "$SKILLS" = "all" ]; then
+        SKILLS="$AVAILABLE_SKILLS"
+    elif [ "$SKILLS" = "none" ]; then
+        SKILLS=""
+    else
+        SKILLS="$(normalize_choice "$SKILLS" "$AVAILABLE_SKILLS" "")" || fail "unknown skill in --skills (available: $AVAILABLE_SKILLS)"
+    fi
+fi
 
 if [ ! -f "$TARGET_DIR/artisan" ] && [ "$UNINSTALL" -eq 0 ]; then
     note "no artisan file in $TARGET_DIR — is this a Laravel project? Installing anyway."
@@ -519,8 +676,8 @@ for agent in $AGENTS; do
         gemini) install_gemini ;;
         boost) install_boost ;;
         raw) install_raw ;;
-        *) fail "unknown agent: $agent (expected one of: $ALL_AGENTS, all)" ;;
     esac
+    install_skills "$agent"
 done
 
 if [ "$UNINSTALL" -eq 1 ] && [ "${CLEAN_TOPICS:-0}" -eq 1 ] && [ "$DRY_RUN" -eq 0 ]; then

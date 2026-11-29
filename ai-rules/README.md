@@ -12,13 +12,18 @@ Run this from the root of your Laravel project:
 curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash
 ```
 
-With no options, the installer detects which tools the project already uses (`.claude/`, `.cursor/`, `.github/instructions/`, `AGENTS.md`, `.ai/guidelines/`, ...) and installs for those. If it finds none, it installs for Claude Code and `AGENTS.md`.
+The installer asks two questions:
 
-Choose the tools yourself with `--agent`:
+1. **Which integrations do you want to install?** Claude Code and Cursor are selected by default, plus any tool it finds in the project (a `.junie` folder, an `AGENTS.md`, Laravel Boost's `.ai/guidelines`, ...). Press Enter to accept, or type numbers or names such as `1,3,boost`.
+2. **Which skills do you want to add?** Every skill in [`skills/`](../skills) is listed and selected by default. Skills are copied into each selected integration that supports them: `.claude/skills`, `.cursor/skills`, `.github/skills`, `.junie/skills`, `.agents/skills` (Codex), and `.ai/skills` (Boost).
+
+To skip the questions, say what you want on the command line:
 
 ```bash
-curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash -s -- --agent claude,cursor,copilot
+curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash -s -- --agent claude,cursor,copilot --skills all
 ```
+
+Without a terminal (in CI, for example) or with `--yes`, the installer uses the defaults for anything you did not pass.
 
 From a local clone of the book:
 
@@ -57,7 +62,7 @@ bash ai-rules/install.sh --agent all --uninstall
 
 The path-scoped targets (`claude`, `cursor`, `copilot`, `windsurf`, `devin`) install every topic file, because those tools load each one only when the agent touches matching files.
 
-Other options: `--dir PATH`, `--no-skill`, `--dry-run`, `--list`, `--uninstall`, `--help`.
+Other options: `--skills LIST` (`all`, `none`, or names), `--no-skill`, `--yes`, `--dir PATH`, `--dry-run`, `--list`, `--uninstall`, `--help`.
 
 Commit the generated files. Rules only help if the whole team, and every agent session, shares them.
 

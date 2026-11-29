@@ -48,12 +48,12 @@ Run this from the root of your Laravel project:
 curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash
 ```
 
-The installer looks at your project, detects which tools you already use — a `.claude` folder, a `.cursor` folder, an `AGENTS.md` file, Laravel Boost's `.ai/guidelines` — and installs the rules in the format each one expects. If it does not find any, it installs for Claude Code and `AGENTS.md`.
+The installer asks which integrations you want, with Claude Code and Cursor selected by default along with any tool it finds in your project, and which skills to add. It then writes the rules in the format each tool expects and copies the skills into every selected tool that supports them.
 
-To choose the tools yourself, pass `--agent`:
+To skip the questions, for example in a script, say what you want up front:
 
 ```bash
-curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash -s -- --agent claude,cursor,copilot
+curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash -s -- --agent claude,cursor,copilot --skills all
 ```
 
 The supported targets are `claude`, `cursor`, `copilot`, `windsurf`, `devin`, `junie`, `agents`, `gemini`, `boost`, `raw`, and `all`. For `AGENTS.md` and `GEMINI.md`, the installer writes into a clearly marked block and leaves the rest of your file alone, so running it again updates the rules without touching your own notes. Use `--dry-run` to see what would change and `--uninstall` to remove everything it added.
@@ -81,7 +81,7 @@ On older Claude Code versions, add the marketplace first and then install:
 /plugin install clean-code-in-laravel@clean-code-in-laravel
 ```
 
-The installer above also copies the skill into `.claude/skills/` when you install for Claude Code, so it lives in your repository alongside the rules and every teammate gets it automatically.
+The installer above also offers the skill, and copies it into `.claude/skills/` (and `.cursor/skills/`, `.github/skills/`, and so on for the other tools you pick), so it lives in your repository alongside the rules and every teammate gets it automatically.
 
 Claude uses the skill on its own whenever a task involves Laravel controllers, Actions, models, jobs, Form Requests, Policies, migrations, or tests. You can also call it directly:
 
@@ -176,7 +176,7 @@ Treat your rules like code. Review changes to them in pull requests. Delete rule
 ## Summary
 
 - Agents start every session without your conventions. Write them down where every agent reads them: always-loaded files (`CLAUDE.md`, `AGENTS.md`), path-scoped rules, and skills.
-- Install this book's conventions into any Laravel project with `curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash`. The installer detects your tools and writes the rules in each tool's format. It supports Claude Code, Cursor, Copilot, Windsurf/Devin, Junie, Codex and other `AGENTS.md` agents, Gemini, and Laravel Boost.
+- Install this book's conventions into any Laravel project with `curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash`. The installer asks which tools and skills you want, with Claude Code and Cursor as the defaults, and writes the rules in each tool's format. It supports Claude Code, Cursor, Copilot, Windsurf/Devin, Junie, Codex and other `AGENTS.md` agents, Gemini, and Laravel Boost.
 - Install the Claude Code skill with `/plugin install clean-code-in-laravel --marketplace ahmadmayahi/clean-code-in-laravel`. Use it to build features, refactor safely, and review code against the book.
 - Laravel Boost and these rules complement each other. Boost teaches the agent Laravel. The rules teach it your team's way of using Laravel.
 - Enforce what matters with tools: hooks that run Pint after every edit, Pest architecture tests for structural conventions, and Larastan and your test suite before any task is called done.
