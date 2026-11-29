@@ -274,6 +274,33 @@ After validation, the `tags` field is transformed from a comma-separated string 
 
 Use `prepareForValidation()` when you need to normalize input so validation rules can run correctly (e.g., generating a slug). Use `passedValidation()` when the transformation only makes sense after you know the data is valid (e.g., parsing a string into an array).
 
+## Rejecting Unknown Fields
+
+By default, a Form Request ignores any field it has no rule for. A client sends `is_admin: true` alongside a profile update, validation passes, and the extra field is quietly dropped from `validated()`. That is safe, but it is also silent. A typo like `shiping_address` never fails — it just never arrives.
+
+For APIs with a strict contract, that silence hides bugs. Laravel 13 lets a Form Request reject any field without a rule:
+
+```php
+use Illuminate\Foundation\Http\Attributes\FailOnUnknownFields;
+use Illuminate\Foundation\Http\FormRequest;
+
+#[FailOnUnknownFields]
+class UpdateProfileRequest extends FormRequest
+{
+    public function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:255'],
+            'shipping_address' => ['nullable', 'string', 'max:500'],
+        ];
+    }
+}
+```
+
+Now `is_admin` or `shiping_address` returns a validation error instead of disappearing. To make every Form Request strict, call `FormRequest::failOnUnknownFields()` in the `boot()` method of your `AppServiceProvider`, and opt individual requests out with `#[FailOnUnknownFields(false)]`.
+
+Strict mode is a great fit for public and mobile APIs, where a client sending unexpected fields is a bug you want to hear about. For web forms, the default is usually fine. Laravel already ignores `_token` and `_method`, but forms tend to carry other extras — submit button names, honeypot fields, inputs from shared partials — that you would have to add rules for just to keep strict mode quiet.
+
 ## Custom Validation Rules
 
 For reusable validation logic, create [custom Rule classes](https://laravel.com/docs/validation#custom-validation-rules). Generate one with `php artisan make:rule NoDisposableEmail`. Laravel places them in `app/Rules/` — as discussed in [Organizing Your Application](/books/clean-code-in-laravel/organizing-your-application), validation rules do not belong in Support:
@@ -644,7 +671,8 @@ The goal is not to use Form Requests everywhere. The goal is to move logic out o
 7. **Conditional rules** — use `required_if`, `exclude_if`, and `Rule::requiredIf()` for dynamic forms
 8. **Shared rules via traits** — extract common rules into `Has*Rules` traits instead of duplicating them
 9. **`toDto()`** method to bridge validation and business logic — clean handoff to Actions
-10. **Test with datasets** — one test with labeled data covers all your rules without repetition
+10. **`#[FailOnUnknownFields]`** for API requests with a strict contract
+11. **Test with datasets** — one test with labeled data covers all your rules without repetition
 
 ## Summary
 

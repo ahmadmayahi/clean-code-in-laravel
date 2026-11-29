@@ -34,11 +34,11 @@ use Illuminate\Support\Facades\Http;
 
 class OpenAiService
 {
-    public function generateText(string $prompt, string $model = 'gpt-4o'): string
+    public function generateText(string $prompt, ?string $model = null): string
     {
         $response = Http::withToken(config('services.openai.api_key'))
             ->post('https://api.openai.com/v1/chat/completions', [
-                'model' => $model,
+                'model' => $model ?? config('services.openai.model'),
                 'messages' => [
                     ['role' => 'user', 'content' => $prompt],
                 ],
@@ -70,6 +70,10 @@ it('generates text from OpenAI', function (): void {
 Compare this to installing a dedicated package: you gain typed response objects and method autocompletion, but you also gain a dependency that must be updated when the API changes, that may lag behind new features, and that adds its own abstraction on top of what is fundamentally a simple HTTP call.
 
 The point is not that OpenAI packages are bad. The point is that you should ask yourself: *does this package save me enough time and complexity to justify the dependency?* For a simple API call, the answer is usually no. For an application that uses streaming responses, function calling, embeddings, and multiple models, the answer might be yes.
+
+The default model lives in `config/services.php`, not in the method signature. Model names change every few months; a config value changes in one place.
+
+There is one more option worth knowing about. Laravel 13 ships a first-party [AI SDK](https://laravel.com/docs/ai-sdk) (`laravel/ai`) with a unified API for text, structured output, tools, images, audio, and embeddings across providers. It is maintained by the Laravel team and released alongside the framework, which removes most of the maintenance risk that makes third-party SDKs a hard decision. If AI is more than a single HTTP call in your application, start there before reaching for a provider-specific package.
 
 This principle applies broadly. Stripe, Twilio, SendGrid — many third-party services have PHP SDKs. Some are genuinely useful. Others are thin wrappers around HTTP calls that you could make yourself. Evaluate each one on its own merits.
 

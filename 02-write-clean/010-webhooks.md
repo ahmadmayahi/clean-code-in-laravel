@@ -433,6 +433,30 @@ it('ignores unsubscribed event types', function (): void {
 });
 ```
 
+Testing the sending side is just as simple. Since version 4, `spatie/laravel-webhook-server` sends requests through Laravel's HTTP client, so `Http::fake()` captures them like any other outgoing request:
+
+```php
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Spatie\WebhookServer\WebhookCall;
+
+it('sends a signed webhook to the partner', function (): void {
+    Http::fake();
+
+    WebhookCall::create()
+        ->url('https://partner.example.com/webhooks')
+        ->payload(['event' => 'order.shipped', 'order_id' => 42])
+        ->useSecret('partner-secret')
+        ->dispatchSync();
+
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://partner.example.com/webhooks'
+        && $request['order_id'] === 42
+        && $request->hasHeader('Signature'));
+});
+```
+
+In your own code, call your `WebhookDispatcher` service instead of `WebhookCall` directly, and assert the same way.
+
 ## The Clean Webhook Checklist
 
 1. **Always verify signatures** — never skip, even in development. An unverified webhook is an open door for attackers to trigger actions in your application

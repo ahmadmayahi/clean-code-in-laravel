@@ -323,17 +323,17 @@ The second version uses [Eloquent scopes](https://laravel.com/docs/eloquent#quer
 
 Before writing any piece of code in a Laravel application, ask yourself three questions:
 
-1. Is this the simplest way to solve this problem?
+1. **Is this the simplest way to solve this problem?**
 
-If you are reaching for a design pattern, a third-party package, or a custom abstraction, pause. Is there a simpler way? Could a plain PHP class do the job? Could a built-in Laravel feature handle it?
+   If you are reaching for a design pattern, a third-party package, or a custom abstraction, pause. Is there a simpler way? Could a plain PHP class do the job? Could a built-in Laravel feature handle it?
 
-2. Will a new team member understand this in thirty seconds?
+2. **Will a new team member understand this in thirty seconds?**
 
-If your code requires a README, a diagram, or a verbal explanation to understand, it is too complex. The best code explains itself.
+   If your code requires a README, a diagram, or a verbal explanation to understand, it is too complex. The best code explains itself.
 
-3. Am I following Laravel's conventions?
+3. **Am I following Laravel's conventions?**
 
-If you are naming things differently, putting files in unusual places, or structuring your application in a non-standard way, you should have a very good reason. Convention is a gift - accept it.
+   If you are naming things differently, putting files in unusual places, or structuring your application in a non-standard way, you should have a very good reason. Convention is a gift - accept it.
 
 These three questions will guide every decision in this book. When we discuss [Actions](/books/clean-code-in-laravel/actions), Services, DTOs, or Domain-Driven Design in later chapters, we will always come back to these fundamentals: simplicity, clarity, and convention.
 

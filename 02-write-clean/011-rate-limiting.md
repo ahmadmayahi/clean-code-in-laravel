@@ -183,16 +183,13 @@ The package requires Redis.
 Add the middleware to your job's `middleware` method:
 
 ```php
-use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
+use Illuminate\Foundation\Queue\Queueable;
 use Spatie\RateLimitedMiddleware\RateLimited;
 
 class ImportProductsJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Queueable;
 
     public function middleware(): array
     {
@@ -269,13 +266,16 @@ The delay increases exponentially with each attempt: 1 second, 2 seconds, 4 seco
 When rate limiting jobs, do not use a fixed number of retries. A job might get released dozens of times before the rate limit clears. Instead, use a time-based retry window:
 
 ```php
-public function retryUntil(): DateTime
+use Illuminate\Queue\Attributes\RetryFor;
+
+#[RetryFor(hours: 24)]
+class ImportProductsJob implements ShouldQueue
 {
-    return now()->addHours(24);
+    // ...
 }
 ```
 
-This tells Laravel to keep retrying the job for up to 24 hours, regardless of how many times it gets released by the rate limiter.
+This tells Laravel to keep retrying the job for up to 24 hours, regardless of how many times it gets released by the rate limiter. On Laravel versions before 13.43, implement a `retryUntil()` method that returns `now()->addHours(24)` instead.
 
 ### Dropping instead of retrying
 
@@ -372,7 +372,7 @@ The goal is to protect against abuse without punishing normal usage. If legitima
 - `RateLimiter::attempt()` works anywhere in your application — not just HTTP routes. Use it for notifications, emails, or external API calls.
 - For queued jobs, Spatie's [laravel-rate-limited-job-middleware](https://github.com/spatie/laravel-rate-limited-job-middleware) provides a fluent API with `allow()`, `everySeconds()`, and `releaseAfterSeconds()` for fine-grained control.
 - Use `releaseAfterBackoff()` for exponential delays instead of fixed retry intervals. Use `dontRelease()` to silently drop stale jobs that would be irrelevant by the time they retry.
-- Always use time-based retry windows (`retryUntil`) instead of fixed retry counts for rate-limited jobs, since a job may be released many times before the limit clears.
+- Always use time-based retry windows (`#[RetryFor]`) instead of fixed retry counts for rate-limited jobs, since a job may be released many times before the limit clears.
 - Keep rate limiter definitions organized — extract them into a dedicated method when your `AppServiceProvider` grows.
 
 ## References

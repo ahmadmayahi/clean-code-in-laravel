@@ -78,7 +78,7 @@ php artisan horizon:terminate
 ### 7. Reload PHP-FPM
 
 ```bash
-sudo service php8.4-fpm reload
+sudo service php8.5-fpm reload
 ```
 
 PHP-FPM caches compiled bytecode via OPcache. A reload tells it to invalidate the cache and pick up the new files.
@@ -102,7 +102,7 @@ php artisan optimize
 
 php artisan queue:restart  # or: php artisan horizon:terminate
 
-sudo service php8.4-fpm reload
+sudo service php8.5-fpm reload
 ```
 
 This is the baseline. Every deployment tool — Deployer, Forge, Cloud — automates some or all of these steps. Understanding them is important because when something goes wrong, you need to know which step failed and why.
@@ -526,7 +526,7 @@ If you want control and predictability, use Forge. If you want simplicity and au
 5. **Run migrations** — `php artisan migrate --force`
 6. **Cache everything** — `php artisan optimize`
 7. **Restart queue workers** — `php artisan queue:restart` or `php artisan horizon:terminate`
-8. **Reload PHP-FPM** — `sudo service php8.4-fpm reload`
+8. **Reload PHP-FPM** — `sudo service php8.5-fpm reload`
 9. **Verify** — check the application in a browser, check the logs, confirm workers are processing Jobs
 
 For zero-downtime deployments, use Deployer or Forge's native zero-downtime feature. For managed infrastructure, use Forge or Cloud. For full automation, connect your CI/CD pipeline to deploy on tag pushes.
@@ -550,7 +550,7 @@ For zero-downtime deployments, use Deployer or Forge's native zero-downtime feat
 - [Forge](https://forge.laravel.com/) — Laravel Forge
 - [Cloud](https://cloud.laravel.com/) — Laravel Cloud
 - [Deployer](https://deployer.org/) — Deployer
-- [Deployer Laravel Recipe](https://deployer.org/docs/7.x/recipe/laravel) — Deployer Documentation
+- [Deployer Laravel Recipe](https://deployer.org/docs/8.x/recipe/laravel) — Deployer Documentation
 - [Semantic Versioning](https://semver.org/) — SemVer
 - [Git Basics — Tagging](https://git-scm.com/book/en/v2/Git-Basics-Tagging) — Git Documentation
 - [Deploy Your Laravel App From Scratch](https://lorisleiva.com/deploy-your-laravel-app-from-scratch) — Loris Leiva

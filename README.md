@@ -5,23 +5,25 @@
 <h1 align="center">Clean Code in Laravel</h1>
 
 <p align="center">
-  A practical guide to writing maintainable, readable Laravel applications using PHP 8.5 and Laravel 13.
+  A practical guide to writing maintainable, readable Laravel applications using PHP 8.5 and Laravel 13 — and to keeping them clean when AI writes half the code.
 </p>
 
 <p align="center">
   <a href="https://mayahi.net/books/clean-code-in-laravel"><img src="https://img.shields.io/badge/Read_Online-mayahi.net-blue?style=flat-square" alt="Read Online"></a>
   <a href="https://github.com/ahmadmayahi/clean-code-in-laravel/stargazers"><img src="https://img.shields.io/github/stars/ahmadmayahi/clean-code-in-laravel?style=flat-square&color=yellow" alt="Stars"></a>
   <a href="https://github.com/ahmadmayahi/clean-code-in-laravel/network/members"><img src="https://img.shields.io/github/forks/ahmadmayahi/clean-code-in-laravel?style=flat-square" alt="Forks"></a>
-  <img src="https://img.shields.io/badge/Laravel-13-FF2D20?style=flat-square&logo=laravel&logoColor=white" alt="Laravel 13">
+  <img src="https://img.shields.io/badge/Laravel-13.44-FF2D20?style=flat-square&logo=laravel&logoColor=white" alt="Laravel 13">
   <img src="https://img.shields.io/badge/PHP-8.5-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP 8.5">
   <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/"><img src="https://img.shields.io/badge/License-CC_BY--NC--ND_4.0-lightgrey?style=flat-square" alt="License"></a>
 </p>
 
 ## Table of Contents
 
-### Preface
-- [Preface](01-think-clean/000-preface.md)
-- [About the Author](01-think-clean/000-about-the-author.md)
+### Introduction
+- [Preface](00-intro/001-preface.md)
+- [About the Author](00-intro/000-about-the-author.md)
+- [Contributing](00-intro/002-contributing.md)
+- [What's New in This Edition](00-intro/003-whats-new.md)
 
 ### Part 1 — Think Clean
 1. [The Philosophy of Simplicity](01-think-clean/001-the-philosophy-of-simplicity.md)
@@ -54,13 +56,42 @@
 22. [The Art of Testing](04-ship-clean/001-the-art-of-testing.md)
 23. [Queue Workers](04-ship-clean/002-queue-workers.md)
 24. [Packages](04-ship-clean/003-packages.md)
-25. [Deployments](04-ship-clean/004-deployments.md)
+25. [Security](04-ship-clean/004-security.md)
+26. [Deployments](04-ship-clean/005-deployments.md)
+27. [AI Observability with Spectra](04-ship-clean/006-ai-observability-with-spectra.md)
+
+### Bonus — Clean Code in the AI Era
+28. [Why Clean Code Still Matters](05-clean-code-in-the-ai-era/001-why-clean-code-still-matters.md)
+29. [Teaching AI Your Conventions](05-clean-code-in-the-ai-era/002-teaching-ai-your-conventions.md)
+
+### Afterword
+- [Thank You](06-outro/001-thank-you.md)
+
+## Use the Book With Your AI Agents
+
+Every convention in this book is available as instructions for AI coding agents.
+
+**AI rules** — install them into any Laravel project. The installer detects your tools (Claude Code, Cursor, GitHub Copilot, Windsurf/Devin, Junie, Codex and other `AGENTS.md` agents, Gemini, Laravel Boost) and writes the rules in each tool's format:
+
+```bash
+curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash
+```
+
+Pick the tools yourself with `--agent`, for example `bash -s -- --agent claude,cursor`. See [`ai-rules/`](ai-rules/README.md) for every option.
+
+**Claude Code skill** — build features, refactor safely, and review code against the book:
+
+```
+/plugin install clean-code-in-laravel --marketplace ahmadmayahi/clean-code-in-laravel
+```
+
+On older Claude Code versions, run `/plugin marketplace add ahmadmayahi/clean-code-in-laravel` and then `/plugin install clean-code-in-laravel@clean-code-in-laravel`. Then ask Claude to `/clean-code-in-laravel review app/Http/Controllers`.
 
 ## About
 
 This book covers real patterns from real Laravel applications. Every chapter addresses a problem I have seen in production and every solution is something I actually use.
 
-Topics include thin controllers, Actions, DTOs, Form Requests, View Models, Pipelines, Eloquent best practices, the State Pattern, testing strategies, queue management, and deployment workflows.
+Topics include thin controllers, Actions, DTOs, Form Requests, View Models, Pipelines, Eloquent best practices, the State Pattern, testing strategies, queue management, dependency security, deployment workflows, AI observability, and writing clean code with AI agents.
 
 ## Contributing
 

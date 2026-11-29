@@ -42,12 +42,18 @@ AI does not know your application. It does not know that your team puts business
 
 Here is what I have learned from using AI extensively in my own work: **AI is a multiplier, not a replacement.** If you understand clean code principles, AI accelerates you. You can describe what you want, review what it generates, and correct it quickly because you know what good looks like. If you do not understand these principles, AI gives you more code faster — and more mess faster.
 
-Even the most capable models — Claude Opus 4.6, GPT-5.4, whatever comes next — cannot make architectural decisions for you. They cannot decide whether your application needs an Action or whether the logic belongs in the controller. They cannot judge whether a DTO adds clarity or ceremony to your specific use case. They cannot weigh the trade-offs between a package and a hand-rolled solution in the context of your team and your project. These are judgment calls that require understanding, not generation.
+Even the most capable models — Claude Fable 5.2, Claude Opus 5.5, GPT-6.2, whatever comes next — cannot make architectural decisions for you. They cannot decide whether your application needs an Action or whether the logic belongs in the controller. They cannot judge whether a DTO adds clarity or ceremony to your specific use case. They cannot weigh the trade-offs between a package and a hand-rolled solution in the context of your team and your project. These are judgment calls that require understanding, not generation.
 
 This book teaches you the understanding. Once you have it, use AI as much as you want. Direct it, review it, correct it. You will write better code faster than either you or the AI could alone. But the understanding comes first. Without it, you are just generating confident-looking code that you cannot evaluate.
 
+The bonus chapters at the end of the book, [Clean Code in the AI Era](/books/clean-code-in-laravel/why-clean-code-still-matters), go deeper. They explain why clean code matters more now, not less, and gives you a Claude Code skill and a set of AI rules that teach your agents every convention in this book. You can install the rules into any Laravel project with one command:
+
+```bash
+curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash
+```
+
 ## What to expect
 
-We start with how to think about clean code — simplicity, naming, dependency injection. Then we move into writing clean Laravel code — controllers, actions, DTOs, jobs, APIs. After that, we cover models and database patterns. Finally, we tie it all together with testing.
+We start with how to think about clean code — simplicity, naming, dependency injection. Then we move into writing clean Laravel code — controllers, actions, DTOs, jobs, APIs. After that, we cover models and database patterns, then testing, queues, and deployment. We finish with clean code in the AI era: why it matters more than ever, and how to make your AI tools follow it.
 
-Every example uses Laravel 13 and PHP 8.5. No outdated patterns, no deprecated features.
+Every example uses Laravel 13 and PHP 8.5. The book is kept current with the latest Laravel 13 releases — see [What's New in This Edition](/books/clean-code-in-laravel/whats-new) for the latest changes. No outdated patterns, no deprecated features.

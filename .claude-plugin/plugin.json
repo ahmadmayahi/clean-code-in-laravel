@@ -1,0 +1,13 @@
+{
+  "name": "clean-code-in-laravel",
+  "version": "1.0.0",
+  "description": "Write, refactor, and review Laravel 13 code using the conventions from the book Clean Code in Laravel.",
+  "author": {
+    "name": "Ahmad Mayahi",
+    "url": "https://mayahi.net"
+  },
+  "homepage": "https://mayahi.net/books/clean-code-in-laravel",
+  "repository": "https://github.com/ahmadmayahi/clean-code-in-laravel",
+  "license": "CC-BY-NC-ND-4.0",
+  "keywords": ["laravel", "php", "clean-code", "code-review", "refactoring"]
+}

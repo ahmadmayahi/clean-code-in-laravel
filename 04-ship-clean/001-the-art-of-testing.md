@@ -726,6 +726,33 @@ A slow test suite is a test suite nobody runs. Keep tests fast by:
 - Using `Queue::fake()`, `Mail::fake()`, and other fakes instead of processing real jobs or sending real emails
 - Only creating the database records you need — do not seed the entire database for every test
 - Using `Http::fake()` instead of making real HTTP requests
+- Running the suite in parallel with `php artisan test --parallel`
+
+## Architecture Tests
+
+Some rules are not about behavior at all. Actions end with `Action`. DTOs are immutable. Controllers do not use the `DB` facade. Nobody commits `dd()`. Code review catches these most of the time — which means some of the time it does not.
+
+Pest's [architecture testing](https://pestphp.com/docs/arch-testing) turns those conventions into tests:
+
+```php
+arch()->preset()->laravel();
+
+arch('debugging functions are not committed')
+    ->expect(['dd', 'dump', 'ray', 'var_dump'])
+    ->not->toBeUsed();
+
+arch('actions are named and shaped consistently')
+    ->expect('App\Actions')
+    ->toHaveSuffix('Action')
+    ->toHaveMethod('execute');
+
+arch('DTOs are immutable')
+    ->expect('App\DataTransferObjects')
+    ->toBeFinal()
+    ->toBeReadonly();
+```
+
+The `laravel` preset enforces the framework's own conventions — controllers in `App\Http\Controllers` with the right suffix, no `env()` outside config, and more. Your own rules sit next to it. Architecture tests run in milliseconds and never get tired, which makes them especially valuable when AI agents write part of your code. The chapter [Teaching AI Your Conventions](/books/clean-code-in-laravel/teaching-ai-your-conventions) has a longer set.
 
 ## Running Tests
 

@@ -27,7 +27,7 @@ When your model name has multiple words, Laravel handles it correctly. `OrderIte
 
 ## Controllers
 
-[Controllers](https://laravel.com/docs/controllers) follow the pattern `{SingularResource}Controller`. They are always singular because they handle operations on a type of resource, not on multiple resources. We cover controller structure in detail in the [Thin Controllers](/books/clean-code-in-laravel/thin-controllers) chapter.
+[Controllers](https://laravel.com/docs/controllers) follow the pattern `{SingularResource}Controller`. They are always singular because they handle operations on a type of resource, not on multiple resources. We cover controller structure in detail in the [Controllers](/books/clean-code-in-laravel/controllers) chapter.
 
 | After | Before | Why |
 |---|---|---|
@@ -43,7 +43,7 @@ class SettingsController extends Controller { }
 class SearchController extends Controller { }
 ```
 
-For [invokable controllers](https://laravel.com/docs/controllers#single-action-controllers) - controllers with a single `__invoke` method - name them after the action they perform. We explain when and why to use invokable controllers in the [Thin Controllers](/books/clean-code-in-laravel/thin-controllers) chapter.
+For [invokable controllers](https://laravel.com/docs/controllers#single-action-controllers) - controllers with a single `__invoke` method - name them after the action they perform. We explain when and why to use invokable controllers in the [Controllers](/books/clean-code-in-laravel/controllers) chapter.
 
 ```php
 class ExportOrdersController extends Controller
@@ -398,7 +398,7 @@ For territory-specific languages, use the [ISO 15897](https://en.wikipedia.org/w
 | `UpdateOrderRequest` | `OrderValidation` |
 | `CreateInvoiceRequest` | `InvoiceFormRequest` |
 
-The `Store` and `Update` prefixes match the [resource controller](/books/clean-code-in-laravel/thin-controllers) methods they serve, making the connection obvious:
+The `Store` and `Update` prefixes match the [resource controller](/books/clean-code-in-laravel/controllers) methods they serve, making the connection obvious:
 
 ```php
 class UserController extends Controller

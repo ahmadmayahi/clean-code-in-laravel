@@ -1,0 +1,18 @@
+{
+  "name": "clean-code-in-laravel",
+  "owner": {
+    "name": "Ahmad Mayahi",
+    "url": "https://mayahi.net"
+  },
+  "metadata": {
+    "description": "Claude Code plugin for the book Clean Code in Laravel."
+  },
+  "plugins": [
+    {
+      "name": "clean-code-in-laravel",
+      "source": "./",
+      "description": "Write, refactor, and review Laravel 13 code using the conventions from the book Clean Code in Laravel.",
+      "category": "development"
+    }
+  ]
+}

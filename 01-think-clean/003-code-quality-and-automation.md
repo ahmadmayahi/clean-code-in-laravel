@@ -117,12 +117,16 @@ parameters:
     paths:
         - app/
     level: 6
-    checkMissingIterableValueType: false
+    ignoreErrors:
+        - identifier: missingType.iterableValue
+          reportUnmatched: false
 ```
+
+The `ignoreErrors` entry silences one specific complaint — arrays without a documented value type (`array` instead of `array<int, string>`) — which is noisy on most Laravel codebases at first. PHPStan 2 removed the old `checkMissingIterableValueType` option, so older tutorials that use it will fail with an "unknown parameter" error.
 
 You will notice PHPStan uses two possible config filenames: `phpstan.neon.dist` and `phpstan.neon`. The `.dist` file is the one you commit to your repository — it holds the shared configuration that everyone on your team uses. The `phpstan.neon` file (without `.dist`) is for local overrides. If PHPStan finds both, it uses `phpstan.neon` and ignores the `.dist` file. This way, a developer can temporarily lower the level or ignore a path on their machine without changing the committed config. Add `phpstan.neon` to your `.gitignore` so local overrides stay local.
 
-PHPStan has levels from 0 (loose) to 9 (strictest). Start at level 5 or 6 and work your way up:
+PHPStan has levels from 0 (loose) to 10 (strictest). Start at level 5 or 6 and work your way up:
 
 | Level | What It Checks |
 |---|---|
@@ -135,7 +139,8 @@ PHPStan has levels from 0 (loose) to 9 (strictest). Start at level 5 or 6 and wo
 | 6 | Missing type hints on properties |
 | 7 | Union types handled correctly |
 | 8 | Nullable types handled correctly |
-| 9 | Mixed type is never used |
+| 9 | Explicit `mixed` types are handled strictly |
+| 10 | Implicit `mixed` (missing types) is handled strictly too |
 
 Run the analysis:
 
@@ -298,7 +303,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.head_ref }}
 
@@ -355,7 +360,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -364,7 +369,7 @@ jobs:
           coverage: none
 
       - name: Install composer dependencies
-        uses: ramsey/composer-install@v3
+        uses: ramsey/composer-install@v4
 
       - name: Run PHPStan
         run: ./vendor/bin/phpstan --error-format=github
@@ -374,7 +379,7 @@ Here is what each piece does:
 
 - `paths` - Notice this workflow triggers on more than just PHP files. Changes to `phpstan.neon.dist` (the configuration), `phpstan-baseline.neon` (the baseline of ignored errors), and the workflow file itself all trigger a re-run. If you tighten your PHPStan rules, you want to know immediately if the codebase still passes.
 - [`shivammathur/setup-php@v2`](https://github.com/shivammathur/setup-php) - Sets up the exact PHP version your project uses. The `coverage: none` option skips installing Xdebug, which speeds up the job since PHPStan does not need code coverage.
-- [`ramsey/composer-install@v3`](https://github.com/ramsey/composer-install) - Installs your Composer dependencies with built-in caching. On subsequent runs, it restores the `vendor/` directory from cache, making the install step near-instant.
+- [`ramsey/composer-install@v4`](https://github.com/ramsey/composer-install) - Installs your Composer dependencies with built-in caching. On subsequent runs, it restores the `vendor/` directory from cache, making the install step near-instant.
 - `--error-format=github` - This is the key flag. Instead of printing errors to the console, PHPStan outputs them in GitHub's annotation format. This means errors appear as inline annotations directly on the pull request diff, right next to the line that caused the problem.
 
 Unlike the Pint workflow, PHPStan does not auto-fix anything - it fails the build. This is intentional. A type mismatch might mean the code is wrong, or it might mean the type hint is wrong. Only the developer can decide which one to fix.
@@ -410,7 +415,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -419,7 +424,7 @@ jobs:
           coverage: none
 
       - name: Install composer dependencies
-        uses: ramsey/composer-install@v3
+        uses: ramsey/composer-install@v4
 
       - name: Run Rector
         run: ./vendor/bin/rector --dry-run

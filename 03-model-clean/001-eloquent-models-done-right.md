@@ -312,28 +312,41 @@ Schema::table('users', function (Blueprint $table): void {
 
 Now `full_name` is a real column — Eloquent reads it like any other attribute, and you can query, sort, and (with `STORED`) index it. No accessor needed.
 
+One catch: the database computes the value, so a model you just saved does not know it yet. Add the `#[Refreshes]` attribute and Eloquent re-reads those columns after every insert or update:
+
+```php
+use Illuminate\Database\Eloquent\Attributes\Refreshes;
+
+#[Refreshes(['full_name'])]
+class User extends Authenticatable {}
+```
+
 The short version: use generated columns when you need the database to *know about* the derived value. Use accessors when the value is only for display or involves PHP-specific logic. They are complementary — a model might have a generated `full_name` column for querying *and* a `formattedName` accessor for locale-specific presentation.
 
 For a deep dive into virtual vs. stored columns, indexing strategies, and more practical examples, see [MySQL Generated Columns in Laravel](/blog/mysql-generated-columns-in-laravel).
 
 ## Scopes
 
-Scopes encapsulate common query constraints. Use them for queries that are reused across your application:
+Scopes encapsulate common query constraints. Use them for queries that are reused across your application. Mark them with the `#[Scope]` attribute — the older `scopeActive()` naming convention still works, but the attribute keeps the method name identical to how you call it:
 
 ```php
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 
-public function scopeActive(Builder $query): void
+#[Scope]
+protected function active(Builder $query): void
 {
     $query->where('is_active', true);
 }
 
-public function scopePlacedBetween(Builder $query, Carbon $from, Carbon $to): void
+#[Scope]
+protected function placedBetween(Builder $query, Carbon $from, Carbon $to): void
 {
     $query->whereBetween('placed_at', [$from, $to]);
 }
 
-public function scopeForStatus(Builder $query, OrderStatus $status): void
+#[Scope]
+protected function forStatus(Builder $query, OrderStatus $status): void
 {
     $query->where('status', $status);
 }
@@ -349,7 +362,8 @@ Each scope should apply one constraint. When you need a combination, compose the
 
 ```php
 // Before: this scope does three things
-public function scopeReadyToShip(Builder $query): void
+#[Scope]
+protected function readyToShip(Builder $query): void
 {
     $query->where('status', OrderStatus::Paid)
         ->where('is_active', true)
@@ -416,17 +430,20 @@ class OrderObserver
 }
 ```
 
-Register the Observer in your `AppServiceProvider`:
+Register the Observer on the model with the `#[ObservedBy]` attribute:
 
 ```php
-use App\Models\Order;
 use App\Observers\OrderObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 
-public function boot(): void
+#[ObservedBy(OrderObserver::class)]
+class Order extends Model
 {
-    Order::observe(OrderObserver::class);
+    // ...
 }
 ```
+
+The attribute keeps the registration next to the model, where a developer reading `Order` will see it. Calling `Order::observe()` in a service provider still works, but it hides the side effects one more step away.
 
 ### The Hidden Cost of Model Events
 
@@ -441,6 +458,42 @@ The guidelines are:
 - **Neither** should contain business logic. If the side effect involves decisions, conditional branching, or orchestration, it belongs in an [Action](/books/clean-code-in-laravel/actions) or a [Job](/books/clean-code-in-laravel/jobs).
 
 When model events become complex enough that you are spending more time managing their side effects than benefiting from the automation, consider dispatching domain events explicitly from [Actions](/books/clean-code-in-laravel/actions) instead. Explicit is better than magic.
+
+## Configuring Models with Attributes
+
+Laravel 13 lets you configure a model with PHP attributes instead of protected properties. The configuration moves to the top of the class, where it is visible at a glance, and the class body is left for what the model actually does:
+
+```php
+use Illuminate\Database\Eloquent\Attributes\Appends;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Attributes\UsePolicy;
+
+#[Table('sales_orders')]
+#[Fillable(['user_id', 'status', 'total', 'placed_at'])]
+#[Hidden(['internal_notes'])]
+#[Appends(['is_paid'])]
+#[ObservedBy(OrderObserver::class)]
+#[UsePolicy(OrderPolicy::class)]
+class Order extends Model
+{
+    // ...
+}
+```
+
+The ones you will reach for most:
+
+- `#[Fillable]`, `#[Guarded]`, `#[Unguarded]` — mass assignment, covered in the next section.
+- `#[Hidden]`, `#[Visible]`, `#[Appends]` — serialization.
+- `#[Table]` — only when you cannot follow the naming convention. Its arguments also cover `key`, `keyType`, `incrementing`, and `timestamps`.
+- `#[WithoutTimestamps]`, `#[WithoutIncrementing]`, `#[DateFormat]`, `#[Connection]` — table-level details.
+- `#[RouteKey('slug')]` — the column used for route model binding.
+- `#[ObservedBy]`, `#[UsePolicy]`, `#[UseFactory]`, `#[UseResource]`, `#[UseEloquentBuilder]`, `#[CollectedBy]` — the classes that work with this model.
+- `#[Touches(['order'])]` — update a parent's timestamps when this model changes.
+
+Use the attributes on new models. On an existing codebase, convert a model when you are already changing it — a mixed codebase is worse than either style on its own.
 
 ## `#[Fillable]` vs. `#[Guarded]`
 
@@ -731,29 +784,33 @@ Factory states are reusable across your test suite. If the definition of "paid" 
 A consistent internal structure makes models predictable. Here is the ordering convention used in this book:
 
 ```php
+// 1. Class attributes
 #[Fillable([/* ... */])]
+#[Hidden(['internal_notes'])]
+#[UseEloquentBuilder(OrderBuilder::class)]
 class Order extends Model
 {
-    // 1. Traits
+    // 2. Traits
     use HasFactory, SoftDeletes;
 
-    // 2. Constants
+    // 3. Constants
     public const int MAX_ITEMS = 50;
 
-    // 3. Casts
+    // 4. Casts
     protected function casts(): array { /* ... */ }
 
-    // 4. Relationships
+    // 5. Relationships
     public function user(): BelongsTo { /* ... */ }
     public function items(): HasMany { /* ... */ }
 
-    // 5. Accessors and Mutators
+    // 6. Accessors and Mutators
     protected function fullName(): Attribute { /* ... */ }
 
-    // 6. Scopes
-    public function scopeActive(Builder $query): void { /* ... */ }
+    // 7. Scopes
+    #[Scope]
+    protected function active(Builder $query): void { /* ... */ }
 
-    // 7. Model events
+    // 8. Model events
     protected static function booted(): void { /* ... */ }
 }
 ```

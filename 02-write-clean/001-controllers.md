@@ -376,7 +376,7 @@ Route::apiResource('orders', OrderController::class);
 
 Notice that the `StoreOrderRequest` and `PlaceOrderAction` are the same classes the web controller uses. The only thing that changes is the response format. This is one of the benefits of keeping business logic out of controllers - you can reuse it across web and API without duplicating anything.
 
-For a deeper dive into API design — including resource collections, flexible filtering and sorting with Spatie Query Builder, error responses, and API versioning — see the [Clean APIs](/books/clean-code-in-laravel/clean-apis) chapter.
+For a deeper dive into API design — including resource collections, flexible filtering and sorting with Spatie Query Builder, error responses, and API versioning — see the [APIs](/books/clean-code-in-laravel/apis) chapter.
 
 ## The Thin Controller Checklist
 

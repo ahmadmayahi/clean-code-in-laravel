@@ -162,7 +162,7 @@ GET /api/orders?filter[placed_between]=2025-01-01,2025-12-31&sort=placed_at
 GET /api/orders?filter[customer_name]=John&include=user
 ```
 
-The beauty is that consumers get flexibility, but you control exactly which filters, sorts, and includes are allowed. Unauthorized parameters are silently ignored.
+The beauty is that consumers get flexibility, but you control exactly which filters, sorts, and includes are allowed. A request that uses anything else is rejected with a `400 Bad Request` (an `InvalidFilterQuery`, `InvalidSortQuery`, or `InvalidIncludeQuery` exception), so a typo like `?filter[stauts]=paid` fails loudly instead of quietly returning every order. If you would rather ignore unknown parameters, the package's config file has a switch for each kind.
 
 ## Custom Filters
 
@@ -279,7 +279,7 @@ Each version has its own controllers and resources. When v2 needs a different re
 - Never return Eloquent models directly from API endpoints. Use [API Resources](https://laravel.com/docs/eloquent-resources) or [DTOs](/books/clean-code-in-laravel/data-transfer-objects) to define exactly which fields to expose, how to format them, and which relationships to include. This decouples your API contract from your database schema. Resources integrate well with Laravel's pagination, but their magic property access means typos silently return `null`. For larger APIs, a typed DTO library like [spatie/laravel-data](https://spatie.be/docs/laravel-data) catches these mistakes at development time.
 - Use `whenLoaded()` in resources to include relationships only when they were eager-loaded, preventing [N+1 queries](/books/clean-code-in-laravel/database-best-practices).
 - Always paginate list endpoints. Returning unbounded collections is a performance and security risk.
-- [`spatie/laravel-query-builder`](https://spatie.be/docs/laravel-query-builder) provides declarative filtering, sorting, and relationship inclusion. Consumers get flexibility, but you control exactly which parameters are allowed — unauthorized parameters are silently ignored.
+- [`spatie/laravel-query-builder`](https://spatie.be/docs/laravel-query-builder) provides declarative filtering, sorting, and relationship inclusion. Consumers get flexibility, but you control exactly which parameters are allowed. Anything else is rejected with a `400 Bad Request` by default.
 - Create custom filter classes for complex filtering logic that does not fit into a single column comparison.
 - Standardize error responses in `bootstrap/app.php` so every error — validation, authentication, server — follows the same structure with a `message` field, an optional `errors` object, and a proper HTTP status code.
 - Version your API from day one using route prefixing and version-specific controllers and resources. This lets you evolve the API without breaking existing consumers.

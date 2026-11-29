@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clean Code in Laravel — Cover</title>
+<style>
+  @font-face { font-family: "JB"; src: local("JetBrains Mono"), local("JetBrainsMono-Regular"); }
+  :root {
+    --ink: #0b0d12;
+    --ink-2: #12151c;
+    --paper: #f5f3ee;
+    --muted: #8a909c;
+    --red: #ff2d20;
+    --red-soft: #ff5a4f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 896px; height: 1200px; background: var(--ink); overflow: hidden; }
+  .cover {
+    position: relative;
+    width: 896px;
+    height: 1200px;
+    background:
+      radial-gradient(ellipse 70% 45% at 78% 64%, rgba(255, 45, 32, 0.16), transparent 70%),
+      radial-gradient(ellipse 60% 40% at 10% 0%, rgba(255, 255, 255, 0.05), transparent 70%),
+      linear-gradient(180deg, var(--ink-2), var(--ink));
+    color: var(--paper);
+    font-family: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+    overflow: hidden;
+  }
+  .grain {
+    position: absolute; inset: 0; opacity: .5; mix-blend-mode: overlay; pointer-events: none;
+    background-image: radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px);
+    background-size: 4px 4px;
+  }
+  svg.layers { position: absolute; left: 0; top: 0; }
+  .spine { position: absolute; left: 0; top: 0; bottom: 0; width: 14px; background: var(--red); }
+  .spine::after { content: ""; position: absolute; right: -6px; top: 0; bottom: 0; width: 6px; background: rgba(0,0,0,.35); }
+
+  .top {
+    position: absolute; left: 84px; right: 72px; top: 72px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: "JB", "JetBrains Mono", ui-monospace, monospace;
+    font-size: 15px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted);
+  }
+  .top .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--red); margin-right: 12px; vertical-align: 1px; }
+
+  .title {
+    position: absolute; left: 78px; top: 150px;
+    font-weight: 900; line-height: .86; letter-spacing: -0.045em;
+  }
+  .title .l1, .title .l2 { display: block; font-size: 188px; }
+  .title .l2 { margin-top: 4px; }
+  .title .l3 {
+    display: block; margin-top: 22px; font-size: 84px; letter-spacing: -0.035em; font-weight: 800;
+    color: var(--red);
+  }
+  .title .l3 .in { color: var(--paper); font-weight: 300; letter-spacing: -0.02em; margin-right: 18px; }
+
+  .subtitle {
+    position: absolute; left: 84px; top: 612px; width: 380px;
+    font-size: 23px; line-height: 1.38; color: #c9ccd3; font-weight: 400;
+  }
+  .subtitle strong { color: var(--paper); font-weight: 600; }
+
+
+  .bottom {
+    position: absolute; left: 84px; right: 72px; bottom: 66px;
+    display: flex; justify-content: space-between; align-items: flex-end;
+  }
+  .author { font-size: 30px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+  .author small {
+    display: block; margin-bottom: 10px; font-family: "JB", "JetBrains Mono", monospace;
+    font-size: 13px; font-weight: 400; letter-spacing: .26em; color: var(--muted);
+  }
+  .badges { display: flex; gap: 10px; }
+  .badge {
+    font-family: "JB", "JetBrains Mono", monospace; font-size: 14px; letter-spacing: .08em;
+    padding: 9px 14px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.18); color: #d6d8de;
+  }
+  .badge.hot { border-color: var(--red); color: #fff; background: rgba(255,45,32,.14); }
+  .rule { position: absolute; left: 84px; right: 72px; bottom: 150px; height: 1px; background: rgba(255,255,255,.1); }
+</style>
+</head>
+<body>
+<div class="cover">
+  <svg class="layers" width="896" height="1200" viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg">
+    <defs><filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="40"/></filter></defs>
+    <polygon points="502,879 652,954 652,976 502,901" fill="#12141a"/>
+    <polygon points="652,954 802,879 802,901 652,976" fill="#0e1015"/>
+    <polygon points="652,804 802,879 652,954 502,879" fill="#181b23" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" stroke-linejoin="round"/>
+    <polygon points="502,811 652,886 652,908 502,833" fill="#12141a"/>
+    <polygon points="652,886 802,811 802,833 652,908" fill="#0e1015"/>
+    <polygon points="652,736 802,811 652,886 502,811" fill="#181b23" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" stroke-linejoin="round"/>
+    <polygon points="502,743 652,818 652,840 502,765" fill="#12141a"/>
+    <polygon points="652,818 802,743 802,765 652,840" fill="#0e1015"/>
+    <polygon points="652,668 802,743 652,818 502,743" fill="#181b23" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" stroke-linejoin="round"/>
+    <ellipse cx="652" cy="685.0" rx="170" ry="80" fill="#ff2d20" opacity="0.35" filter="url(#blur)"/>
+    <polygon points="502,675 652,750 652,772 502,697" fill="#c81e14"/>
+    <polygon points="652,750 802,675 802,697 652,772" fill="#a3170f"/>
+    <polygon points="652,600 802,675 652,750 502,675" fill="#ff2d20" stroke="#ff5a4f" stroke-width="1.5" stroke-linejoin="round"/>
+  </svg>
+  <div class="grain"></div>
+  <div class="spine"></div>
+
+  <div class="top">
+    <span><span class="dot"></span>Version 4 · Dec 2026</span>
+    <span>mayahi.net</span>
+  </div>
+
+  <h1 class="title">
+    <span class="l1">Clean</span>
+    <span class="l2">Code</span>
+    <span class="l3"><span class="in">in</span>Laravel</span>
+  </h1>
+
+  <p class="subtitle">
+    A practical guide to <strong>Laravel best practices</strong> and to keeping your code clean in the <strong>AI era</strong>.
+  </p>
+
+  <div class="rule"></div>
+  <div class="bottom">
+    <div class="author"><small>Written by</small>Ahmad Mayahi</div>
+    <div class="badges">
+      <span class="badge hot">Laravel 13</span>
+      <span class="badge">PHP 8.5</span>
+      <span class="badge">AI&nbsp;Rules</span>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

@@ -265,7 +265,7 @@ class OrderController extends Controller
 }
 ```
 
-Method injection is useful when a dependency is only needed for one specific action. If `PlaceOrderAction` is only used in the `store` method, there is no reason to inject it into the constructor and make it available to every method. This is exactly how we inject [Actions](/books/clean-code-in-laravel/actions) into [thin controllers](/books/clean-code-in-laravel/thin-controllers).
+Method injection is useful when a dependency is only needed for one specific action. If `PlaceOrderAction` is only used in the `store` method, there is no reason to inject it into the constructor and make it available to every method. This is exactly how we inject [Actions](/books/clean-code-in-laravel/actions) into [thin controllers](/books/clean-code-in-laravel/controllers).
 
 A practical guideline: if a dependency is used in two or more methods, put it in the constructor. If it is used in one method, inject it into that method.
 

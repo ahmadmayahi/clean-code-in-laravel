@@ -162,14 +162,22 @@ class ProcessOrderPaymentJob implements ShouldQueue
             new PaymentFailedNotification($this->order, $exception->getMessage()),
         );
     }
-
-    public function retryUntil(): DateTime
-    {
-        // Alternative to #[Tries]: retry for up to 5 minutes
-        return now()->addMinutes(5);
-    }
 }
 ```
+
+Sometimes the number of attempts is the wrong measure. What you really mean is "keep trying for five minutes." The `#[RetryFor]` attribute expresses exactly that:
+
+```php
+use Illuminate\Queue\Attributes\RetryFor;
+
+#[RetryFor(minutes: 5)]
+class ProcessOrderPaymentJob implements ShouldQueue
+{
+    // ...
+}
+```
+
+`#[RetryFor]` accepts `seconds`, `minutes`, and `hours`, and it replaces `#[Tries]` — the Job retries as many times as it needs to within the window. Before Laravel 13.43 you wrote a `retryUntil()` method that returned a `DateTime`. Keep the method only when the window is dynamic, for example when it depends on the Job's data.
 
 ## Releasing Jobs Back to the Queue
 
@@ -242,14 +250,35 @@ The difference between `$this->release()` and letting a Job fail matters. Both i
 
 **Letting the Job throw an exception** signals "something broke." The exception is logged, and after all retries are exhausted, `failed()` is called. Use it for actual errors — timeouts, bad responses, bugs.
 
-Be mindful that each release still counts as an attempt against `#[Tries]`. If you expect many releases before the work succeeds, use `retryUntil()` instead of `#[Tries]` to avoid running out of attempts:
+Be mindful that each release still counts as an attempt against `#[Tries]`. If you expect many releases before the work succeeds, use a time window instead of an attempt count:
 
 ```php
-public function retryUntil(): DateTime
+#[RetryFor(minutes: 30)] // Keep trying for 30 minutes
+class ProcessRefundJob implements ShouldQueue
 {
-    return now()->addMinutes(30); // Keep trying for 30 minutes
+    // ...
 }
 ```
+
+### Releasing with Middleware
+
+When the "not yet" check is a simple condition, you do not need to write it inside `handle()` at all. The `Release` job middleware releases the Job before `handle()` runs:
+
+```php
+use Illuminate\Queue\Middleware\Release;
+
+public function middleware(): array
+{
+    return [
+        Release::unless(
+            fn (): bool => $this->order->payment_status === PaymentStatus::Settled,
+            releaseAfter: 30,
+        ),
+    ];
+}
+```
+
+The `handle()` method is now only the refund itself. The precondition reads as a declaration at the top of the class instead of an `if` buried in the logic. Use the middleware for simple conditions and keep `$this->release()` for decisions that depend on the work itself — like the `Retry-After` header below.
 
 ### Rate Limiting with Redis Throttle
 
@@ -258,8 +287,10 @@ When your Job hits an external API with strict rate limits, you need more than a
 [`Redis::throttle()`](https://laravel.com/docs/queues#job-middleware) provides atomic, distributed rate limiting using Redis locks. It ensures that across all workers, only a certain number of Jobs process within a given time window. Jobs that cannot acquire the lock are released back to the queue automatically:
 
 ```php
+use Illuminate\Queue\Attributes\RetryFor;
 use Illuminate\Support\Facades\Redis;
 
+#[RetryFor(minutes: 10)]
 class SyncProductToMarketplaceJob implements ShouldQueue
 {
     use Queueable;
@@ -267,11 +298,6 @@ class SyncProductToMarketplaceJob implements ShouldQueue
     public function __construct(
         private readonly Product $product,
     ) {}
-
-    public function retryUntil(): DateTime
-    {
-        return now()->addMinutes(10);
-    }
 
     public function handle(): void
     {
@@ -310,16 +336,13 @@ Rate limiting controls how many Jobs run within a time window. Sometimes the con
 `Redis::funnel()` solves this. It limits concurrent executions rather than executions per time window:
 
 ```php
+use Illuminate\Queue\Attributes\RetryFor;
 use Illuminate\Support\Facades\Redis;
 
+#[RetryFor(minutes: 15)]
 class GenerateExternalReportJob implements ShouldQueue
 {
     use Queueable;
-
-    public function retryUntil(): DateTime
-    {
-        return now()->addMinutes(15);
-    }
 
     public function handle(): void
     {
@@ -505,7 +528,7 @@ class CallExternalApiJob implements ShouldQueue
 }
 ```
 
-When a Job exceeds the rate limit, it is released back to the queue with an appropriate delay. This consumes an attempt, so set your `#[Tries]` high enough or use `retryUntil()` instead. If you are using Redis, prefer `RateLimitedWithRedis` — it is more efficient and fine-tuned for Redis's atomic operations.
+When a Job exceeds the rate limit, it is released back to the queue with an appropriate delay. This consumes an attempt, so set your `#[Tries]` high enough or use `#[RetryFor]` instead. If you are using Redis, prefer `RateLimitedWithRedis` — it is more efficient and fine-tuned for Redis's atomic operations.
 
 ### Throttling Exceptions
 
@@ -514,8 +537,10 @@ Rate limiting controls how fast you send requests. Throttling exceptions handles
 `ThrottlesExceptions` detects the pattern. Once a Job throws a certain number of consecutive exceptions, it pauses all further attempts until a cooldown period passes — giving the external service time to recover:
 
 ```php
+use Illuminate\Queue\Attributes\RetryFor;
 use Illuminate\Queue\Middleware\ThrottlesExceptions;
 
+#[RetryFor(hours: 1)]
 class FetchAnalyticsFromExternalApi implements ShouldQueue
 {
     public function middleware(): array
@@ -524,11 +549,6 @@ class FetchAnalyticsFromExternalApi implements ShouldQueue
             (new ThrottlesExceptions(maxAttempts: 5, decaySeconds: 10 * 60))
                 ->by('analytics-provider'), // Share the throttle across jobs
         ];
-    }
-
-    public function retryUntil(): DateTime
-    {
-        return now()->addHours(1);
     }
 
     public function handle(): void
@@ -709,6 +729,38 @@ class SyncInventoryJob implements ShouldQueue, ShouldBeUniqueUntilProcessing
     // allowing the next sync to be queued immediately
 }
 ```
+
+### Debouncing Jobs
+
+Unique Jobs keep the *first* dispatch and discard the rest. Sometimes you want the opposite: wait until the dispatches stop, then run once with the latest state. A user editing a product saves twenty times in two minutes. You do not want twenty search-index updates, and you do not want the first one either — you want one update after they stop typing.
+
+That is debouncing. Add the `#[DebounceFor]` attribute and a `debounceId()` method:
+
+```php
+use Illuminate\Queue\Attributes\DebounceFor;
+
+#[DebounceFor(30, maxWait: 120)]
+class ReindexProductJob implements ShouldQueue
+{
+    use Queueable;
+
+    public function __construct(
+        private readonly Product $product,
+    ) {}
+
+    public function debounceId(): string
+    {
+        return (string) $this->product->id;
+    }
+
+    public function handle(SearchIndex $index): void
+    {
+        $index->update($this->product->fresh());
+    }
+}
+```
+
+Every new dispatch for the same product pushes the run back by 30 seconds and supersedes the earlier one. The `maxWait` argument guarantees the Job runs within two minutes even if the dispatches never stop. Use debouncing for "sync the latest state" work — search indexing, cache warming, CRM syncs — and unique Jobs for "do this once" work like reports.
 
 ### Unique Jobs vs. WithoutOverlapping Middleware
 
@@ -988,13 +1040,15 @@ Avoid mutable static state in classes used by Jobs, or clear it explicitly. Bett
 8. **Pass data, not services** — use `handle()` method injection for services; only pass data through the constructor
 9. **Pass IDs, not objects** — do not serialize large collections or file contents into the queue payload
 10. **Use job middleware** — `WithoutOverlapping` for exclusive execution, `RateLimited` for API throttling
-11. **Use `$this->release()`** for deliberate retries — when a precondition is not met or a rate limit is hit, release with a delay instead of throwing an exception
-12. **Use `Redis::throttle()` or `Redis::funnel()`** for distributed rate limiting and concurrency control across workers
-13. **Keep Jobs focused** — one Job, one task. Compose with chains and batches
-13. **Use unique Jobs** to prevent duplicates — especially for reports and sync operations
-14. **Separate queues by priority** — run critical and non-critical Jobs on different queues with dedicated workers
-14. **Avoid mutable static state** — workers reuse the same process; static variables persist across Jobs
-15. **Test with `Queue::fake()`** — assert that the right Jobs are dispatched with the right data
+11. **Use `$this->release()` or the `Release` middleware** for deliberate retries — when a precondition is not met or a rate limit is hit, release with a delay instead of throwing an exception
+12. **Use `#[RetryFor]`** instead of `#[Tries]` when a Job may be released many times
+13. **Use `Redis::throttle()` or `Redis::funnel()`** for distributed rate limiting and concurrency control across workers
+14. **Keep Jobs focused** — one Job, one task. Compose with chains and batches
+15. **Use unique Jobs** to prevent duplicates — especially for reports and exports
+16. **Use `#[DebounceFor]`** for "sync the latest state" work that is dispatched in bursts
+17. **Separate queues by priority** — run critical and non-critical Jobs on different queues with dedicated workers
+18. **Avoid mutable static state** — workers reuse the same process; static variables persist across Jobs
+19. **Test with `Queue::fake()`** — assert that the right Jobs are dispatched with the right data
 
 ## Summary
 
@@ -1002,7 +1056,7 @@ Avoid mutable static state in classes used by Jobs, or clear it explicitly. Bett
 - A Job's `handle()` method receives dependencies through Laravel's container. The constructor receives only data, which is serialized into the queue. Never inject services through the constructor.
 - Design every Job for idempotency. Guard against double-processing with status checks at the top of `handle()`, and prefer `updateOrCreate()` or `upsert()` over `create()`.
 - Use `afterCommit()` when dispatching Jobs inside database transactions. Without it, the Job might start processing before the transaction commits — or reference data from a rolled-back transaction.
-- Use `$this->release()` when a Job cannot do its work right now but is not failing — a precondition has not been met, a rate limit was hit, or a resource is locked. Release puts the Job back on the queue with a delay instead of wasting retries on exceptions. Use `retryUntil()` instead of `#[Tries]` when you expect multiple releases.
+- Use `$this->release()` when a Job cannot do its work right now but is not failing — a precondition has not been met, a rate limit was hit, or a resource is locked. Release puts the Job back on the queue with a delay instead of wasting retries on exceptions. Use `#[RetryFor]` instead of `#[Tries]` when you expect multiple releases, and the `Release` middleware for simple preconditions.
 - For distributed rate limiting across workers, use `Redis::throttle()` to control how many Jobs run per time window, or `Redis::funnel()` to limit concurrent executions. Both coordinate across all workers via Redis locks, and Jobs that cannot acquire a slot are released back to the queue.
 - Job middleware (`WithoutOverlapping`, `RateLimited`, `ThrottlesExceptions`, `Skip`, `FailOnException`) keeps cross-cutting concerns out of `handle()`. Write custom middleware when the built-in options do not fit.
 - `ShouldBeUnique` prevents duplicate Jobs from entering the queue — the duplicate is silently discarded at dispatch time. `WithoutOverlapping` prevents concurrent execution — duplicates are queued but wait their turn. Use both together when you need to prevent queuing *and* protect against concurrent execution.
