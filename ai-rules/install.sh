@@ -103,11 +103,13 @@ setup_output() {
             S_BAR='│' S_START='┌' S_END='└' S_LINE='─' S_JOIN='├' S_TOP_RIGHT='╮' S_BOTTOM_RIGHT='╯'
             S_ACTIVE='◆' S_DONE='◇' S_WARN='▲' S_FAIL='■' S_INFO='●'
             S_CHECKED='◼' S_UNCHECKED='◻' S_POINTER='›' S_STRIPE='▌' S_UP_DOWN='↑/↓'
+            S_ON='●' S_OFF='○' S_LEFT_RIGHT='←/→'
             ;;
         *)
             S_BAR='|' S_START='+' S_END='+' S_LINE='-' S_JOIN='+' S_TOP_RIGHT='+' S_BOTTOM_RIGHT='+'
             S_ACTIVE='*' S_DONE='o' S_WARN='!' S_FAIL='x' S_INFO='*'
             S_CHECKED='[x]' S_UNCHECKED='[ ]' S_POINTER='>' S_STRIPE='|' S_UP_DOWN='up/down'
+            S_ON='(*)' S_OFF='( )' S_LEFT_RIGHT='left/right'
             ;;
     esac
 
@@ -275,6 +277,8 @@ read_key() {
             case $rest in
                 '[A' | OA) KEY=up ;;
                 '[B' | OB) KEY=down ;;
+                '[C' | OC) KEY=right ;;
+                '[D' | OD) KEY=left ;;
                 *) KEY=other ;;
             esac
             ;;
@@ -416,6 +420,59 @@ multiselect_plain() {
         printf '  %s  Not recognized: %s\n' "$BAR" "$answer"
     done
     LAST_BLOCK=answer
+}
+
+# confirm "Question" "Note" — Yes/No with arrow keys or y/n, Yes by default.
+# Returns 0 for yes.
+confirm() {
+    local title=$1 note=$2 yes=1 choice answer
+    block question
+
+    if [ "$FANCY" = 0 ]; then
+        printf '  %s  %s %s ' "$ACTIVE" "$title" '(Y/n)'
+        IFS= read -r answer </dev/tty || no_input
+        LAST_BLOCK=answer
+        case $answer in
+            n | N | no | NO | No) return 1 ;;
+            *) return 0 ;;
+        esac
+    fi
+
+    terminal_width
+    keys_on
+    while true; do
+        if [ "$yes" = 1 ]; then
+            choice="$C_GREEN$S_ON$C_RESET $C_BOLD""Yes$C_RESET  $C_DIM$S_OFF No$C_RESET"
+        else
+            choice="$C_DIM$S_OFF Yes$C_RESET  $C_GREEN$S_ON$C_RESET $C_BOLD""No$C_RESET"
+        fi
+        draw "  $ACTIVE  $C_BOLD$title$C_RESET" \
+            "  $ACTIVE_BAR  ${note:+$C_DIM$note$C_RESET}" \
+            "  $ACTIVE_BAR  $choice" \
+            "  $ACTIVE_END  ${C_DIM}$S_LEFT_RIGHT or y/n · enter confirm$C_RESET"
+
+        read_key
+        case $KEY in
+            left | right | up | down) yes=$((1 - yes)) ;;
+            enter) break ;;
+            char)
+                case $CHAR in
+                    y | Y) yes=1 && break ;;
+                    n | N) yes=0 && break ;;
+                    h) yes=1 ;;
+                    l) yes=0 ;;
+                esac
+                ;;
+            eof | interrupt) no_input ;;
+        esac
+    done
+
+    if [ "$yes" = 1 ]; then answer='Yes'; else answer='No'; fi
+    draw "  $DONE  $title" "  $BAR  $C_DIM$answer$C_RESET"
+    FRAME_ROWS=0
+    LAST_BLOCK=answer
+    keys_off
+    [ "$yes" = 1 ]
 }
 
 #------------------------------------------------------------------------------
@@ -1006,8 +1063,16 @@ SKILL_AGENTS="${SKILL_AGENTS# }"
 
 if [ "$UNINSTALL" -eq 0 ] && [ -n "$SKILL_AGENTS" ] && [ -n "$AVAILABLE_SKILLS" ]; then
     if [ -z "$SKILLS" ] && can_prompt; then
-        multiselect 'Which skills do you want to add?' "$AVAILABLE_SKILLS" "$AVAILABLE_SKILLS" skill_label skill_summary 0
-        SKILLS="$PICKED"
+        if [ "$AVAILABLE_SKILLS" = "clean-code-in-laravel" ]; then
+            if confirm 'Would you like to install the Clean Code in Laravel skill?' "Builds, refactors and reviews code with the book's rules · for $(labels_for "$SKILL_AGENTS")"; then
+                SKILLS="$AVAILABLE_SKILLS"
+            else
+                SKILLS=""
+            fi
+        else
+            multiselect 'Which skills do you want to add?' "$AVAILABLE_SKILLS" "$AVAILABLE_SKILLS" skill_label skill_summary 0
+            SKILLS="$PICKED"
+        fi
     else
         case "$SKILLS" in
             '' | all) SKILLS="$AVAILABLE_SKILLS" ;;

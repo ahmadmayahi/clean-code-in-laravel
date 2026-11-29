@@ -48,7 +48,7 @@ Run this from the root of your Laravel project:
 curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash
 ```
 
-The installer asks which integrations you want, with Claude Code and Cursor selected by default along with any tool it finds in your project, and which skills to add. It then writes the rules in the format each tool expects and copies the skills into every selected tool that supports them.
+The installer asks which integrations you want, with Claude Code and Cursor selected by default along with any tool it finds in your project, and whether to install the Clean Code in Laravel skill. It then writes the rules in the format each tool expects and copies the skill into every selected tool that supports skills.
 
 To skip the questions, for example in a script, say what you want up front:
 
@@ -176,7 +176,7 @@ Treat your rules like code. Review changes to them in pull requests. Delete rule
 ## Summary
 
 - Agents start every session without your conventions. Write them down where every agent reads them: always-loaded files (`CLAUDE.md`, `AGENTS.md`), path-scoped rules, and skills.
-- Install this book's conventions into any Laravel project with `curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash`. The installer asks which tools and skills you want, with Claude Code and Cursor as the defaults, and writes the rules in each tool's format. It supports Claude Code, Cursor, Copilot, Windsurf/Devin, Junie, Codex and other `AGENTS.md` agents, Gemini, and Laravel Boost.
+- Install this book's conventions into any Laravel project with `curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash`. The installer asks which tools you use and whether to add the skill, with Claude Code and Cursor as the defaults, and writes the rules in each tool's format. It supports Claude Code, Cursor, Copilot, Windsurf/Devin, Junie, Codex and other `AGENTS.md` agents, Gemini, and Laravel Boost.
 - Install the Claude Code skill with `/plugin install clean-code-in-laravel --marketplace ahmadmayahi/clean-code-in-laravel`. Use it to build features, refactor safely, and review code against the book.
 - Laravel Boost and these rules complement each other. Boost teaches the agent Laravel. The rules teach it your team's way of using Laravel.
 - Enforce what matters with tools: hooks that run Pint after every edit, Pest architecture tests for structural conventions, and Larastan and your test suite before any task is called done.

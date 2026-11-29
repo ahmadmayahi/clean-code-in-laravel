@@ -71,7 +71,7 @@
 
 Every convention in this book is available as instructions for AI coding agents.
 
-**AI rules** — install them into any Laravel project. The installer asks which tools you use (Claude Code and Cursor by default; also GitHub Copilot, Windsurf/Devin, Junie, Codex and other `AGENTS.md` agents, Gemini, and Laravel Boost) and which skills to add, then writes everything in each tool's format:
+**AI rules** — install them into any Laravel project. The installer asks which tools you use (Claude Code and Cursor by default; also GitHub Copilot, Windsurf/Devin, Junie, Codex and other `AGENTS.md` agents, Gemini, and Laravel Boost) and whether to add the Clean Code in Laravel skill, then writes everything in each tool's format:
 
 ```bash
 curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash

@@ -15,7 +15,7 @@ curl -fsSL https://mayahi.net/laravel/ai-rules.sh | bash
 The installer asks two questions:
 
 1. **Which integrations do you want to install?** Claude Code and Cursor are selected by default, plus any tool it finds in the project (a `.junie` folder, an `AGENTS.md`, Laravel Boost's `.ai/guidelines`, ...). Move with the arrow keys, toggle with Space, press `a` to toggle all, and Enter to confirm.
-2. **Which skills do you want to add?** Every skill in [`skills/`](../skills) is listed and selected by default. Skills are copied into each selected integration that supports them: `.claude/skills`, `.cursor/skills`, `.github/skills`, `.junie/skills`, `.agents/skills` (Codex), and `.ai/skills` (Boost).
+2. **Would you like to install the Clean Code in Laravel skill?** Yes is the default. The skill is copied into each selected integration that supports skills: `.claude/skills`, `.cursor/skills`, `.github/skills`, `.junie/skills`, `.agents/skills` (Codex), and `.ai/skills` (Boost).
 
 To skip the questions, say what you want on the command line:
 
