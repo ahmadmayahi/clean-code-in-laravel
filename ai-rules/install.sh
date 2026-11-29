@@ -88,9 +88,9 @@ setup_output() {
     if [ "$FANCY" = 1 ] && [ -z "${NO_COLOR:-}" ]; then
         C_RESET=$'\033[0m' C_BOLD=$'\033[1m' C_DIM=$'\033[2m'
         C_ACCENT=$'\033[38;5;203m' C_GRAY=$'\033[90m' C_GREEN=$'\033[32m' C_RED=$'\033[31m' C_YELLOW=$'\033[33m'
-        C_BADGE=$'\033[1;38;5;231;48;5;196m' C_STRIPE=$'\033[38;5;196m'
+        C_BADGE=$'\033[1;38;5;231;48;5;196m'
     else
-        C_RESET='' C_BOLD='' C_DIM='' C_ACCENT='' C_GRAY='' C_GREEN='' C_RED='' C_YELLOW='' C_BADGE='' C_STRIPE=''
+        C_RESET='' C_BOLD='' C_DIM='' C_ACCENT='' C_GRAY='' C_GREEN='' C_RED='' C_YELLOW='' C_BADGE=''
     fi
     if [ "$FANCY" = 1 ]; then
         HIDE_CURSOR=$'\033[?25l' SHOW_CURSOR=$'\033[?25h'
@@ -102,14 +102,14 @@ setup_output() {
         *UTF-8* | *utf-8* | *UTF8* | *utf8*)
             S_BAR='│' S_START='┌' S_END='└' S_LINE='─' S_JOIN='├' S_TOP_RIGHT='╮' S_BOTTOM_RIGHT='╯'
             S_ACTIVE='◆' S_DONE='◇' S_WARN='▲' S_FAIL='■' S_INFO='●'
-            S_CHECKED='◼' S_UNCHECKED='◻' S_POINTER='›' S_STRIPE='▌' S_UP_DOWN='↑/↓'
-            S_ON='●' S_OFF='○' S_LEFT_RIGHT='←/→'
+            S_CHECKED='◼' S_UNCHECKED='◻' S_POINTER='›' S_UP_DOWN='↑/↓'
+            S_ON='●' S_OFF='○' S_LEFT_RIGHT='←/→' UNICODE=1
             ;;
         *)
             S_BAR='|' S_START='+' S_END='+' S_LINE='-' S_JOIN='+' S_TOP_RIGHT='+' S_BOTTOM_RIGHT='+'
             S_ACTIVE='*' S_DONE='o' S_WARN='!' S_FAIL='x' S_INFO='*'
-            S_CHECKED='[x]' S_UNCHECKED='[ ]' S_POINTER='>' S_STRIPE='|' S_UP_DOWN='up/down'
-            S_ON='(*)' S_OFF='( )' S_LEFT_RIGHT='left/right'
+            S_CHECKED='[x]' S_UNCHECKED='[ ]' S_POINTER='>' S_UP_DOWN='up/down'
+            S_ON='(*)' S_OFF='( )' S_LEFT_RIGHT='left/right' UNICODE=0
             ;;
     esac
 
@@ -186,14 +186,79 @@ outro() {
     printf '  %s\n  %s  %s\n\n' "$BAR" "$END" "$*"
 }
 
-# The cover's red stripe beside the book's name.
+# The logo: the stack of layers from the book's cover, two pixels per character
+# (half blocks). R is the red top layer; G and g are the gray layers below.
+LOGO=(
+    "..........RR.........."
+    "........RRRRRR........"
+    "......RRRRRRRRRR......"
+    "....RRRRRRRRRRRRRR...."
+    "..RRRRRRRRRRRRRRRRRR.."
+    "RRRRRRRRRRRRRRRRRRRRRR"
+    "..RRRRRRRRRRRRRRRRRR.."
+    "....RRRRRRRRRRRRRR...."
+    "GG....RRRRRRRRRR....GG"
+    "..GG....RRRRRR....GG.."
+    "....GG....RR....GG...."
+    "gg....GG......GG....gg"
+    "..gg....GG..GG....gg.."
+    "....gg....GG....gg...."
+    "......gg......gg......"
+    "........gg..gg........"
+    "..........gg.........."
+    "......................"
+)
+
+logo_color() { # pixel letter -> 256-color index
+    case "$1" in
+        R) printf '196' ;;
+        G) printf '245' ;;
+        g) printf '240' ;;
+    esac
+}
+
+# logo_row TOP BOTTOM: one terminal row from two pixel rows
+logo_row() {
+    local top=$1 bottom=$2 out='' i a b
+    i=0
+    while [ "$i" -lt "${#top}" ]; do
+        a=${top:i:1} b=${bottom:i:1}
+        if [ -z "$C_RESET" ]; then
+            if [ "$a" = . ] && [ "$b" = . ]; then out="$out "
+            elif [ "$b" = . ]; then out="$out▀"
+            elif [ "$a" = . ]; then out="$out▄"
+            else out="$out█"; fi
+        elif [ "$a" = . ] && [ "$b" = . ]; then
+            out="$out "
+        elif [ "$b" = . ]; then
+            out="$out"$'\033'"[38;5;$(logo_color "$a")m▀$C_RESET"
+        elif [ "$a" = . ]; then
+            out="$out"$'\033'"[38;5;$(logo_color "$b")m▄$C_RESET"
+        elif [ "$a" = "$b" ]; then
+            out="$out"$'\033'"[38;5;$(logo_color "$a")m█$C_RESET"
+        else
+            out="$out"$'\033'"[38;5;$(logo_color "$a");48;5;$(logo_color "$b")m▀$C_RESET"
+        fi
+        i=$((i + 1))
+    done
+    printf '%s' "$out"
+}
+
+# The logo with the book's name, a tagline, the link and the author beside it.
 banner() {
-    local stripe="$C_STRIPE$S_STRIPE$C_RESET"
+    local text=('' '' "$(bold 'Clean Code in Laravel')" "$(dim 'AI rules and skills for your coding agents')" \
+        "$(accent 'https://mayahi.net/books/clean-code-in-laravel')" "$(dim 'by Ahmad Mayahi')" '' '' '')
+    local i=0 row=0
     printf '\n'
-    printf '  %s %s\n' "$stripe" "$(bold 'Clean Code in Laravel')"
-    printf '  %s %s\n' "$stripe" "$(dim 'AI rules and skills for your coding agents')"
-    printf '  %s %s\n' "$stripe" "$(accent 'https://mayahi.net/books/clean-code-in-laravel')"
-    printf '  %s %s\n' "$stripe" "$(dim 'by Ahmad Mayahi')"
+    if [ "$UNICODE" != 1 ]; then
+        printf '  %s\n  %s\n  %s\n  %s\n' "${text[2]}" "${text[3]}" "${text[4]}" "${text[5]}"
+        return
+    fi
+    while [ "$i" -lt "${#LOGO[@]}" ]; do
+        printf '  %s    %s\n' "$(logo_row "${LOGO[i]}" "${LOGO[i + 1]}")" "${text[row]:-}"
+        i=$((i + 2))
+        row=$((row + 1))
+    done
 }
 
 # repeat_to VAR TEXT COUNT
